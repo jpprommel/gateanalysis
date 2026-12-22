@@ -1,0 +1,8 @@
+# Insole dashboard bridge server.
+# Python 3.10+.  Install with:  pip install -r requirements.txt
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pyserial==3.5
+# uvicorn[standard] brings in websockets + httptools + uvloop.
+# Nothing else is needed: the power-law calibration fit is plain stdlib maths,
+# and the frontend has no build step (Three.js is vendored in web/vendor/).

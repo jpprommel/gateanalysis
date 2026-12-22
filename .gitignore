@@ -1,0 +1,42 @@
+# personal data: see PRIVACY.md
+session.toml
+.private-terms
+sessions/
+recordings/
+*.mov
+*.MOV
+*.mp4
+*.MP4
+*.m4v
+*.heic
+*.HEIC
+*.jpg
+*.jpeg
+*.trc
+*.mot
+*.osim
+*.sto
+*.npz
+*.npy
+*.pkl
+*.pcm
+*.wav
+*.csv
+results.json
+toe_results.json
+summary.json
+unified.json
+calibration/*.json
+# models
+*.onnx
+*.zip
+# environment
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.DS_Store
+.env
+dashboard/test/.tmp/

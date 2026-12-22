@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Insole wiring v2 — 3D explorer</title>
+<style>
+  :root{
+    --bg:#0e1116; --bg2:#141922; --line:#232c39; --ink:#e8edf4; --mut:#8b97a8;
+    --accent:#f0a830; --ok:#2fa968; --warn:#e2574c; --blue:#4a8bf5;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+    font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  #stage{position:fixed;inset:0}
+  canvas{display:block;outline:none}
+
+  .panel{position:fixed;background:rgba(20,25,34,.92);border:1px solid var(--line);
+    border-radius:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .panel h3{margin:0;padding:12px 14px 10px;font-size:12px;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--accent);border-bottom:1px solid var(--line);font-weight:700}
+
+  /* ---- left ---- */
+  #left{left:14px;top:14px;width:252px;max-height:calc(100vh - 28px);display:flex;flex-direction:column}
+  #leftScroll{overflow:auto;padding:8px 8px 10px}
+  #chanList{display:grid;grid-template-columns:repeat(4,1fr);gap:1px}
+  #chanList .row{padding:6px 5px;gap:6px}
+  .row{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;cursor:pointer;user-select:none}
+  .row:hover{background:#1d2431}
+  .row .sw{width:13px;height:13px;border-radius:4px;flex:none;border:1px solid rgba(255,255,255,.22)}
+  .row .nm{flex:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .ct{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .row.off .nm,.row.off .ct{opacity:.38}
+  .row .eye{width:17px;height:17px;flex:none;opacity:.55}
+  .row.off .eye{opacity:.22}
+  .sub{padding:9px 14px 4px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700}
+  .hint{padding:2px 14px 12px;font-size:12px;color:var(--mut);line-height:1.4}
+
+  /* ---- right ---- */
+  #right{right:14px;top:14px;width:308px;max-height:calc(100vh - 110px);display:flex;flex-direction:column}
+  #rb{overflow:auto;padding:14px}
+  #selName{font-size:19px;font-weight:700;line-height:1.25;margin:0 0 3px;display:flex;align-items:center;gap:9px}
+  #selName .sw{width:14px;height:14px;border-radius:5px;flex:none;border:1px solid rgba(255,255,255,.3)}
+  #selKind{font-size:12.5px;color:var(--mut);margin-bottom:12px}
+  .kv{display:grid;grid-template-columns:62px 1fr;gap:4px 10px;font-size:13.5px;margin-bottom:12px}
+  .kv .k{color:var(--mut);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;padding-top:2px}
+  .note{background:#19202b;border-left:3px solid var(--accent);padding:10px 12px;border-radius:0 9px 9px 0;margin-bottom:12px}
+  .jn{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0}
+  .pill{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:999px;flex:none;margin-top:1px}
+  .btns{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+  button{font:inherit;font-size:13px;color:var(--ink);background:#222b39;border:1px solid var(--line);
+    border-radius:9px;padding:7px 11px;cursor:pointer}
+  button:hover{background:#2b3645}
+  button.pri{background:var(--accent);border-color:var(--accent);color:#1b1407;font-weight:600}
+  button.pri:hover{filter:brightness(1.08)}
+  button.sm{padding:5px 9px;font-size:12px;border-radius:8px}
+  #empty{padding:16px 14px 18px;color:var(--mut);font-size:13.5px}
+  #empty b{color:var(--ink)}
+
+  /* ---- bottom ---- */
+  #bot{left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;gap:7px;padding:9px 11px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 28px)}
+  #bot .seg{display:flex;gap:3px;background:#11161e;border:1px solid var(--line);border-radius:10px;padding:3px}
+  #bot .seg button{border:0;background:transparent;padding:6px 10px;font-size:12.5px;border-radius:7px;color:var(--mut)}
+  #bot .seg button.on{background:#2b3645;color:var(--ink)}
+  #bot label{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:7px}
+  input[type=range]{width:96px;accent-color:var(--accent)}
+
+  #tip{position:fixed;pointer-events:none;background:rgba(10,13,18,.95);border:1px solid var(--line);
+    padding:5px 9px;border-radius:8px;font-size:12.5px;display:none;z-index:60;white-space:nowrap}
+  #hidebar{position:fixed;left:14px;bottom:14px;display:none;align-items:center;gap:9px;
+    background:rgba(20,25,34,.92);border:1px solid var(--line);border-radius:11px;padding:8px 11px;font-size:12.5px}
+  #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:90;
+    flex-direction:column;gap:12px;color:var(--mut);font-size:14px}
+  .spin{width:26px;height:26px;border:2.5px solid #2a3442;border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  #fail{display:none;max-width:420px;text-align:center;line-height:1.5}
+
+  @media (max-width:900px){
+    #left{width:200px}
+    #right{width:250px;top:auto;bottom:70px;max-height:46vh}
+    #bot{bottom:8px;gap:5px;padding:7px}
+    #hidebar{display:none!important}
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="load">
+  <div class="spin" id="spin"></div>
+  <div id="loadtxt">Building the model…</div>
+  <div id="fail"></div>
+</div>
+
+<div class="panel" id="left">
+  <h3>Show / hide</h3>
+  <div id="leftScroll">
+    <div class="sub">Trace one sensor, pad to pin</div>
+    <div id="chanList"></div>
+    <div class="sub">Parts</div>
+    <div id="grpList"></div>
+  </div>
+  <div class="hint"><b>Drag</b> rotates · <b>scroll</b> zooms · <b>shift-drag</b> (or arrow keys) slides the model · <b>Fit to screen</b> brings it all back</div>
+</div>
+
+<div class="panel" id="right">
+  <h3>Selection</h3>
+  <div id="rb">
+    <div id="empty">Click any wire, board or pad in the scene.<br><br>
+      <b>Tip:</b> pick C0–C15 on the left to trace one sensor from its pad to its multiplexer pin, or use the buttons at the bottom to jump to the breadboard, the adapters or the insole.</div>
+    <div id="detail" style="display:none"></div>
+  </div>
+</div>
+
+<div class="panel" id="bot">
+  <div class="seg" id="viewSeg">
+    <button data-v="all" class="on">All</button>
+    <button data-v="board">Breadboard</button>
+    <button data-v="under">Adapters</button>
+    <button data-v="foot">Insole</button>
+    <button data-v="top">Top</button>
+  </div>
+  <label>Lift multiplexer <input type="range" id="exp" min="0" max="100" value="0"></label>
+  <button class="sm pri" id="fitBtn">Fit to screen</button>
+  <button class="sm" id="lblBtn">Labels: on</button>
+  <button class="sm" id="resetBtn">Reset</button>
+</div>
+
+<div id="hidebar"><span id="hideTxt"></span><button class="sm" id="showAll">Show all</button></div>
+<div id="tip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+var loadEl=document.getElementById('load'), failEl=document.getElementById('fail');
+function die(msg){
+  document.getElementById('spin').style.display='none';
+  document.getElementById('loadtxt').style.display='none';
+  failEl.style.display='block';
+  failEl.innerHTML=msg;
+}
+if(typeof THREE==='undefined'){
+  die("The 3D library didn't load. Check the connection and reload the page.");
+  return;
+}
+
+/* ============================ CONSTANTS ============================ */
+var P=2.54;
+var BBX=4, BBZ=-70.85;                       // breadboard centre
+function rowZ(r){ return BBZ-36.83+(r-1)*P; } // row 1 far from the foot, row 30 nearest
+var COLX={a:-13.97,b:-11.43,c:-8.89,d:-6.35,e:-3.81,f:3.81,g:6.35,h:8.89,i:11.43,j:13.97};
+var RAILP=21.0, RAILM=23.54;
+var CTL=['SIG','S3','S2','S1','S0','EN','VCC','GND'];
+var CTLROW={SIG:1,S3:2,S2:3,S1:4,S0:5,EN:6,VCC:7,GND:8};
+var HDR_A=['3V3','EN','36','39','34','35','32','33','25','26','27','14','12','GND','13','9','10','11','5V'];
+var EX=49.3, EZ0=-92.9;                      // ESP32 left pin row (lying pins-up beside the breadboard)
+function espZ(i){ return EZ0+i*P; }
+var AD=[{key:'A',cx:-16},{key:'B',cx:16}];   // two ribbon adapters, off the breadboard
+var TYP=[[.22,.07],[.47,.07],[.72,.12],[.20,.26],[.40,.24],[.60,.26],[.79,.31],[.30,.43],
+         [.64,.45],[.78,.56],[.36,.60],[.62,.63],[.38,.80],[.63,.80],[.40,.92],[.61,.92]];
+var PAL=[0xeef2f7,0xf2c518,0x2aa15a,0x3370e0,0x9163f0,0x97a1ad,0xea801a,0x8a5a36];
+var PALN=['white','yellow','green','blue','purple','grey','orange','brown'];
+var CH=[];
+for(var ci=0;ci<16;ci++) CH.push({key:'c'+ci,label:'C'+ci,idx:ci,hex:PAL[ci%8],wire:PALN[ci%8],
+   plug:ci<8?'A':'B', pin:(ci%8)+2, foot:[(TYP[ci][0]-0.5)*52, 308-TYP[ci][1]*222]});
+var ESPW=[{pin:'3V3',i:0,hex:0xd63333,col:'red',to:'+ rail',why:'Power for the multiplexer and the insole.'},
+          {pin:'GND',i:13,hex:0x22252b,col:'black',to:'− rail',why:'Ground. Every part shares it.'},
+          {pin:'34',i:4,hex:0xf2c518,col:'yellow',to:'SIG row',why:'The reading. This is the pin that measures.'},
+          {pin:'25',i:8,hex:0x2aa15a,col:'green',to:'S0 row',why:'Switch control, bit 0.'},
+          {pin:'26',i:9,hex:0x3370e0,col:'blue',to:'S1 row',why:'Switch control, bit 1.'},
+          {pin:'27',i:10,hex:0x9163f0,col:'purple',to:'S2 row',why:'Switch control, bit 2.'},
+          {pin:'14',i:11,hex:0xea801a,col:'orange',to:'S3 row',why:'Switch control, bit 3.'}];
+var ESPROW={'34':1,'14':2,'27':3,'26':4,'25':5};
+
+var GROUPS=[
+ {key:'foot',    name:'Insole',             hex:0x6b7483},
+ {key:'sensor',  name:'Pressure pads',      hex:0xcbd3de},
+ {key:'ribbon',  name:'Ribbon tail',        hex:0xd9c98a},
+ {key:'adapter', name:'Ribbon adapters',    hex:0x1f6b45},
+ {key:'signal',  name:'Sensor wires',       hex:0x5bc0de},
+ {key:'red',     name:'Common wires',       hex:0xd63333},
+ {key:'board',   name:'Breadboard',         hex:0xe8e4da},
+ {key:'mux',     name:'Multiplexer',        hex:0x3a2f73},
+ {key:'power',   name:'Mux power wires',    hex:0x22252b},
+ {key:'resistor',name:'47 kΩ resistor',     hex:0xd8c7a6},
+ {key:'espwire', name:'ESP32 wires',        hex:0xf2c518},
+ {key:'esp32',   name:'ESP32',              hex:0x3a4150},
+ {key:'usb',     name:'USB cable',          hex:0x55606e}
+];
+var JOIN={ solder:{t:'Solder',c:'#2fa968'}, crimp:{t:'Latch',c:'#e2a32b'}, push:{t:'Push in',c:'#4a8bf5'}, none:{t:'Part',c:'#8b97a8'} };
+
+/* ============================ SCENE ============================ */
+var stage=document.getElementById('stage');
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0e1116);
+
+var camera=new THREE.PerspectiveCamera(42,1,1,4000);
+var renderer;
+try{
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+}catch(e){
+  die("This browser couldn't start WebGL, so the 3D view can't run here. Try a desktop browser.");
+  return;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+stage.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff,0.52));
+var hemi=new THREE.HemisphereLight(0xcfe0ff,0x1b2029,0.55); scene.add(hemi);
+var key=new THREE.DirectionalLight(0xffffff,0.85); key.position.set(120,220,140); scene.add(key);
+var fill=new THREE.DirectionalLight(0x9fb6d8,0.42); fill.position.set(-160,-120,-90); scene.add(fill);
+var rim=new THREE.DirectionalLight(0xffd9a0,0.3); rim.position.set(-60,160,-220); scene.add(rim);
+
+var world=new THREE.Group(); scene.add(world);
+var aboveG=new THREE.Group(), boardG=new THREE.Group(), belowG=new THREE.Group(), footG=new THREE.Group();
+world.add(aboveG, boardG, belowG, footG);
+
+/* ============================ PART REGISTRY ============================ */
+var parts=[], byId={}, pickable=[], labels=[];
+
+function addPart(def){
+  def.meshes=def.meshes||[];
+  def.visible=true;
+  parts.push(def); byId[def.id]=def;
+  for(var i=0;i<def.meshes.length;i++){
+    var m=def.meshes[i];
+    m.userData.part=def;
+    if(def.pick!==false) pickable.push(m);
+    if(m.material&&m.material.emissive){
+      def._em=def._em||[];
+      def._em.push(m.material.emissive.getHex());
+    }
+    if(m.material){ def._op=def._op||[]; def._op.push(m.material.opacity); }
+  }
+  return def;
+}
+
+function mat(hex,opts){
+  opts=opts||{};
+  return new THREE.MeshStandardMaterial({
+    color:hex,
+    roughness:opts.rough!==undefined?opts.rough:0.62,
+    metalness:opts.metal!==undefined?opts.metal:0.08,
+    transparent:true, opacity:1
+  });
+}
+
+/* ---------- geometry helpers ---------- */
+function box(w,h,d,hex,o){ var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(hex,o)); return m; }
+function cyl(r,h,hex,o,seg){ var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||14),mat(hex,o)); return m; }
+
+function tube(pts,rad,hex,o){
+  var v=[]; for(var i=0;i<pts.length;i++) v.push(new THREE.Vector3(pts[i][0],pts[i][1],pts[i][2]));
+  var curve=new THREE.CatmullRomCurve3(v,false,'catmullrom',0.4);
+  var seg=Math.max(24,Math.min(220,Math.round(curve.getLength()/3)));
+  var g=new THREE.TubeGeometry(curve,seg,rad,8,false);
+  var m=new THREE.Mesh(g,mat(hex,o));
+  m.userData.curve=curve;
+  return m;
+}
+
+function labelSprite(txt,hex,scale){
+  var pad=10, fs=44;
+  var c=document.createElement('canvas'), x=c.getContext('2d');
+  x.font='700 '+fs+'px ui-sans-serif,system-ui,Arial';
+  var w=Math.ceil(x.measureText(txt).width)+pad*2, h=fs+pad*2;
+  c.width=w; c.height=h;
+  x=c.getContext('2d');
+  x.fillStyle='rgba(12,16,22,.86)';
+  roundRect(x,0,0,w,h,16); x.fill();
+  x.strokeStyle='rgba(255,255,255,.16)'; x.lineWidth=2; roundRect(x,1,1,w-2,h-2,15); x.stroke();
+  x.font='700 '+fs+'px ui-sans-serif,system-ui,Arial';
+  x.fillStyle='#'+('000000'+hex.toString(16)).slice(-6);
+  x.textBaseline='middle'; x.fillText(txt,pad,h/2+2);
+  var tex=new THREE.CanvasTexture(c); tex.anisotropy=4;
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
+  var s=scale||1;
+  sp.scale.set(w/h*8*s,8*s,1);
+  sp.renderOrder=999;
+  return sp;
+}
+function roundRect(x,a,b,w,h,r){
+  x.beginPath(); x.moveTo(a+r,b); x.lineTo(a+w-r,b); x.quadraticCurveTo(a+w,b,a+w,b+r);
+  x.lineTo(a+w,b+h-r); x.quadraticCurveTo(a+w,b+h,a+w-r,b+h); x.lineTo(a+r,b+h);
+  x.quadraticCurveTo(a,b+h,a,b+h-r); x.lineTo(a,b+r); x.quadraticCurveTo(a,b,a+r,b);
+}
+function addLabel(txt,hex,pos,scale,grp){
+  var sp=labelSprite(txt,hex,scale);
+  sp.position.set(pos[0],pos[1],pos[2]);
+  (grp||world).add(sp); labels.push(sp); return sp;
+}
+
+/* ---------- a jumper wire: plastic end, arc, plastic end ---------- */
+function jumper(a,b,hex,lift,grp,rad){
+  var H=11, ms=[];
+  [a,b].forEach(function(p){ var h=box(2.4,H,2.4,0x17191d,{rough:.8}); h.position.set(p[0],p[1]+H/2,p[2]); grp.add(h); ms.push(h); });
+  var t=tube([[a[0],a[1]+H,a[2]],[a[0],a[1]+H+lift*0.7,a[2]],[(a[0]+b[0])/2,Math.max(a[1],b[1])+H+lift,(a[2]+b[2])/2],[b[0],b[1]+H+lift*0.7,b[2]],[b[0],b[1]+H,b[2]]],rad||0.75,hex,{rough:.5});
+  grp.add(t); ms.push(t); return ms;
+}
+function hole(col,row){ return [COLX[col],0,rowZ(row)]; }
+
+/* ============================ BUILD: BREADBOARD + MUX ============================ */
+(function(){
+  var W=52,L=84;
+  var cv=document.createElement('canvas'); cv.width=520; cv.height=840; var x=cv.getContext('2d');
+  x.fillStyle='#ece8de'; x.fillRect(0,0,520,840);
+  function px(wx){ return (wx-(BBX-W/2))/W*520; } function pz(wz){ return (wz-(BBZ-L/2))/L*840; }
+  x.fillStyle='#d6d1c4'; x.fillRect(px(-1.6),0,px(1.6)-px(-1.6),840);
+  x.fillStyle='rgba(214,51,51,.20)'; x.fillRect(px(RAILP)-9,0,18,840); x.fillStyle='rgba(51,112,224,.20)'; x.fillRect(px(RAILM)-9,0,18,840);
+  x.fillStyle='#3a3b3f';
+  for(var r=1;r<=30;r++){ for(var k in COLX){ x.fillRect(px(COLX[k])-5,pz(rowZ(r))-5,10,10); } x.fillRect(px(RAILP)-5,pz(rowZ(r))-5,10,10); x.fillRect(px(RAILM)-5,pz(rowZ(r))-5,10,10); }
+  var tex=new THREE.CanvasTexture(cv); tex.anisotropy=8;
+  var bodyM=box(W,9,L,0xe8e4da,{rough:.9}); bodyM.position.set(BBX,-4.5,BBZ);
+  var top=new THREE.Mesh(new THREE.PlaneGeometry(W,L),new THREE.MeshStandardMaterial({map:tex,roughness:.85,transparent:true,opacity:1}));
+  top.rotation.x=-Math.PI/2; top.position.set(BBX,0.05,BBZ);
+  boardG.add(bodyM,top);
+  addPart({id:'board',group:'board',name:'Breadboard',kind:'Half-size, 30 rows. One per foot',hex:0xe8e4da,
+    from:'—',to:'—',joins:[['none','Holds the multiplexer and gives every wire somewhere to push in.']],
+    note:'The five holes in a row (a to e, or f to j) are joined inside. The long red and blue lines down the edge are the + and − rails: every hole along a rail is joined.',meshes:[bodyM,top]});
+
+  // multiplexer
+  var ms=[]; var pcb=box(19.5,1.6,42.5,0x35297a,{rough:.6}); pcb.position.set((COLX.d+COLX.h)/2,3.3,(rowZ(1)+rowZ(16))/2); ms.push(pcb);
+  var chip=box(7.5,1.6,10,0x101114,{rough:.5}); chip.position.set(pcb.position.x,4.9,rowZ(11)); ms.push(chip);
+  for(var i=0;i<16;i++){ var p=cyl(0.45,5.5,0xd8c583,{metal:.8,rough:.3},8); p.position.set(COLX.d,0.6,rowZ(1+i)); ms.push(p); }
+  for(var j=0;j<8;j++){ var q=cyl(0.45,5.5,0xd8c583,{metal:.8,rough:.3},8); q.position.set(COLX.h,0.6,rowZ(1+j)); ms.push(q); }
+  ms.forEach(function(m){aboveG.add(m);});
+  addPart({id:'mux',group:'mux',name:'Multiplexer board',kind:'CD74HC4067, the 16-position switch',hex:0x4a3d9a,
+    from:'16 sensor wires on C0–C15',to:'ESP32 pin 34, through SIG',
+    joins:[['push','Its 24 pins push into the breadboard, straddling the centre groove.'],['solder','Only if it arrived with loose pins: 24 header joints, like the ESP32.']],
+    note:'It connects ONE of C0–C15 to SIG at a time. The ESP32 picks which with the four S wires, measures, and moves on, 800 times a second.',meshes:ms});
+  ['C0','C5','C10','C15'].forEach(function(n){ addLabel(n,0xcfc8ff,[COLX.d-9,7,rowZ(1+(+n.slice(1)))],.42,aboveG); });
+  CTL.forEach(function(n,k){ addLabel(n,0xcfc8ff,[COLX.h+1.5,9.5+ (k%2)*4,rowZ(1+k)],.36,aboveG); });
+
+  // mux power wires
+  [['VCC',RAILP,0xd63333,'+ rail','Powers the multiplexer with 3.3 V.'],['GND',RAILM,0x22252b,'− rail','Ground.'],['EN',RAILM,0x22252b,'− rail','Switches the multiplexer on. Forget this one and nothing works.']].forEach(function(w){
+    var r=CTLROW[w[0]]; var m=jumper([COLX.i,0,rowZ(r)],[w[1],0,rowZ(r)],w[2],5,boardG,.7);
+    addPart({id:'pw_'+w[0],group:'power',name:w[0]+' wire',kind:'Short jumper on the breadboard',hex:w[2],
+      from:'Multiplexer '+w[0]+' row',to:w[3],joins:[['push','Both ends push into breadboard holes.']],note:w[4],meshes:m});
+  });
+  // resistor
+  var rz=rowZ(1), ra=COLX.j, rb=RAILM;
+  var legA=tube([[ra,0,rz],[ra,4,rz],[ra+2,4,rz]],0.3,0xb9c0c9,{metal:.8,rough:.3});
+  var legB=tube([[rb-2,4,rz],[rb,4,rz],[rb,0,rz]],0.3,0xb9c0c9,{metal:.8,rough:.3});
+  var rbod=cyl(1.4,5.6,0xd9c9a7,{rough:.55},14); rbod.rotation.z=Math.PI/2; rbod.position.set((ra+rb)/2,4,rz);
+  var bands=[[-1.6,0xe8c81a],[-0.5,0x7a3fb0],[0.6,0xea801a],[1.9,0xb08d3a]].map(function(b){ var r=cyl(1.47,0.5,b[1],{rough:.5},14); r.rotation.z=Math.PI/2; r.position.set((ra+rb)/2+b[0],4,rz); return r; });
+  [legA,legB,rbod].concat(bands).forEach(function(m){boardG.add(m);});
+  addPart({id:'res',group:'resistor',name:'47 kΩ resistor',kind:'One per foot. Bands: yellow, violet, orange, gold',hex:0xd8c7a6,
+    from:'SIG row',to:'− rail',joins:[['push','One leg in the SIG row, the other in the − rail.']],
+    note:'With no pressure it pulls the reading down to zero. Pressing a pad pulls the reading up against it. Missing or loose, every bar on screen dances at random.',meshes:[legA,legB,rbod].concat(bands)});
+  addLabel('+',0xff7a70,[RAILP,3,rowZ(30)+5],.5,boardG); addLabel('−',0x8fb4ff,[RAILM+3,3,rowZ(30)+5],.5,boardG);
+})();
+
+/* ============================ BUILD: ESP32 ============================ */
+(function(){
+  var cx=EX+12.7, cz=espZ(9), ms=[];
+  var pcb=box(27.5,1.6,49,0x15181e,{rough:.7}); pcb.position.set(cx,-2.2,cz); ms.push(pcb);
+  for(var s=0;s<2;s++) for(var i=0;i<19;i++){ var p=cyl(0.45,8,0xd8c583,{metal:.8,rough:.3},8); p.position.set(EX+s*25.4,2.6,espZ(i)); ms.push(p); }
+  var strip1=box(2.5,2.5,48.5,0xd9b23a,{rough:.8}); strip1.position.set(EX,-0.2,cz); var strip2=strip1.clone(); strip2.material=strip1.material.clone(); strip2.position.x=EX+25.4; ms.push(strip1,strip2);
+  ms.forEach(function(m){footG.add(m);});
+  addPart({id:'esp32',group:'esp32',name:'ESP32',kind:'Lying beside the breadboard, pins pointing up',hex:0x3a4150,
+    from:'Seven jumper wires from the breadboard',to:'Laptop, by USB',
+    joins:[['push','The socket end of each jumper slides onto one of its pins.']],
+    note:'Only seven of its 38 pins are used, all in the row that starts 3V3, EN, 36, 39, 34. The same program runs on both feet’s boards.',meshes:ms});
+  var usb=tube([[cx,-1,espZ(18)+3],[cx,-1,espZ(18)+14],[cx+14,-3,espZ(18)+26],[cx+34,-6,espZ(18)+24],[cx+48,-8,espZ(18)+6]],1.6,0x55606e,{rough:.7});
+  var plug=box(9,4,10,0x9aa3ad,{metal:.7,rough:.3}); plug.position.set(cx,-0.2,espZ(18)+6);
+  footG.add(usb,plug);
+  addPart({id:'usb',group:'usb',name:'USB cable',kind:'3 m data cable',hex:0x55606e,from:'ESP32',to:'Laptop',
+    joins:[['push','Plugs in at both ends.']],note:'Carries power to the ESP32 and the readings back. Must be a data cable: charge-only cables light the board but the laptop never sees it.',meshes:[usb,plug]});
+  ESPW.forEach(function(w,k){
+    var tgt = w.pin==='3V3' ? [RAILP,0,rowZ(12)] : w.pin==='GND' ? [RAILM,0,rowZ(14)] : [COLX.i,0,rowZ(ESPROW[w.pin])];
+    var m=jumper([EX,6.6,espZ(w.i)],tgt,w.hex,10+k*2.2,footG,.8);
+    addPart({id:'ew_'+w.pin,group:'espwire',name:'ESP32 '+w.pin+' → '+w.to,kind:'Male-to-female jumper, '+w.col+' in the guide',hex:w.hex,
+      from:'ESP32 pin '+w.pin,to:'Breadboard '+w.to,
+      joins:[['push','Socket end slides onto the ESP32 pin.'],['push','Pin end goes into a breadboard hole.']],note:w.why,meshes:m});
+    addLabel(w.pin,w.hex===0x22252b?0xcfd6e0:w.hex,[EX+7,10,espZ(w.i)],.4,footG);
+  });
+})();
+
+/* ============================ BUILD: INSOLE, RIBBON, ADAPTERS ============================ */
+(function(){
+  var outline=[[-22,88],[-25,140],[-21,190],[-15,228],[-19,266],[-29,292],[-31,306],[-22,313],[-10,306],[-6,291],[4,301],[15,297],[25,288],[31,274],[28,249],[26,214],[31,179],[28,139],[20,100],[8,79],[-8,77]];
+  function flat(pts,depth,hex,o,y){ var sh=new THREE.Shape(); sh.moveTo(pts[0][0],pts[0][1]); for(var i=1;i<pts.length;i++) sh.lineTo(pts[i][0],pts[i][1]); sh.closePath();
+    var m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:depth,bevelEnabled:false}),mat(hex,o)); m.rotation.x=Math.PI/2; m.position.y=y; return m; }
+  var ins=flat(outline,1.2,0x3c4350,{rough:.95},0); footG.add(ins);
+  addPart({id:'foot',group:'foot',name:'Insole',kind:'Thin film, about 0.4 mm. 16 pads inside',hex:0x6b7483,from:'—',to:'—',
+    joins:[['none','Lies in the shoe on top of the shoe’s own insole.']],note:'Toes at the far end. The pad positions shown are typical; yours may differ. The dashboard’s mapping step records where yours really are.',meshes:[ins]});
+  CH.forEach(function(c){
+    var d=cyl(6.2,0.7,0xdfe5ec,{rough:.5},24); d.position.set(c.foot[0],0.4,c.foot[1]);
+    var k=cyl(3.6,0.3,c.hex,{rough:.6},20); k.position.set(c.foot[0],0.85,c.foot[1]); footG.add(d,k);
+    addPart({id:'pad_'+c.key,group:'sensor',name:'Pressure pad on '+c.label,kind:'One of 16 inside the insole',hex:c.hex,chan:c.key,
+      from:'Common wire (3.3 V)',to:'Multiplexer '+c.label,joins:[['none','Printed inside the insole. Nothing for you to connect at this end.']],
+      note:'Press it and its resistance falls, so more voltage reaches '+c.label+'. Its own thin track runs inside the insole to one stripe of the ribbon.',meshes:[d,k]});
+  });
+  // ribbon
+  var rib=flat([[-11,80],[11,80],[11,48],[23,32],[23,25],[9,25],[9,30],[1,46],[-1,46],[-9,30],[-9,25],[-23,25],[-23,32],[-11,48]],0.3,0xd9c98a,{rough:.6},1.5);
+  footG.add(rib);
+  addPart({id:'ribbon',group:'ribbon',name:'Ribbon tail',kind:'20 stripes at 1 mm spacing, split into two plugs of 10',hex:0xd9c98a,
+    from:'All 16 pads, plus the common',to:'The two ribbon adapters',joins:[['crimp','Each plug slides into an adapter’s slot and a small latch clamps it. No tools.']],
+    note:'16 stripes are sensors, 2 are the shared common wire, 2 are spares. Which is which is found with the probe test in the guide. Never fold it sharply.',meshes:[rib]});
+  // adapters
+  AD.forEach(function(a){
+    var ms=[]; var pcb=box(26,1.6,20,0x1f6b45,{rough:.6}); pcb.position.set(a.cx,-0.8,18); ms.push(pcb);
+    var conn=box(15,2.6,5,0xeae6da,{rough:.6}); conn.position.set(a.cx,1.3,25); ms.push(conn);
+    var latch=box(15,1,1.6,0x3a3430,{rough:.6}); latch.position.set(a.cx,2.2,27.3); ms.push(latch);
+    a.pins={};
+    for(var i=0;i<10;i++){ var px=a.cx-5.08+(i%5)*P, pz=i<5?11:16; a.pins[i+1]=[px,5,pz]; var p=cyl(0.45,6,0xd8c583,{metal:.8,rough:.3},8); p.position.set(px,3,pz); ms.push(p); }
+    ms.forEach(function(m){footG.add(m);});
+    addPart({id:'ad_'+a.key,group:'adapter',name:'Ribbon adapter, plug '+a.key,kind:'FPC breakout, 10 pin, 1.0 mm to 2.54 mm',hex:0x1f6b45,
+      from:'Ribbon plug '+a.key,to:'8 sensor wires and 1 common wire',
+      joins:[['crimp','The ribbon is held by the latch.'],['push','Jumper wires slide onto its 10 pins.'],['solder','Only if it arrived with loose pins: 10 header joints.']],
+      note:'It turns stripes too fine to handle into ordinary pins. Shown lying beside the breadboard; it can also be pushed into the breadboard’s empty rows. Pin numbers are printed on the board.',meshes:ms});
+    addLabel('plug '+a.key,0x9be0b8,[a.cx,9,22],.5,footG);
+  });
+  // sensor wires
+  CH.forEach(function(c){
+    var a=AD[c.plug==='A'?0:1], p=a.pins[c.pin], col=['a','b','c'][c.idx%3];
+    var m=jumper(p,hole(col,1+c.idx),c.hex,9+ (c.idx%8)*2.4,footG,.7);
+    addPart({id:'sig_'+c.key,group:'signal',name:'Sensor wire to '+c.label,kind:'Jumper, '+c.wire+' here. Any colour works',hex:c.hex,chan:c.key,
+      from:'Adapter '+c.plug+', pin '+c.pin+' (example)',to:'Breadboard row of '+c.label,
+      joins:[['push','One end on the adapter pin.'],['push','Other end in hole a, b or c of the '+c.label+' row.']],
+      note:'Which adapter pin goes to which C pin does not matter: the dashboard learns it when you press each pad. The only rule is one sensor per C pin.',meshes:m});
+  });
+  // commons
+  AD.forEach(function(a,k){
+    var m=jumper(a.pins[1],[RAILP,0,rowZ(k?28:24)],0xd63333,16+k*5,footG,.8);
+    addPart({id:'com_'+a.key,group:'red',name:'Common wire, plug '+a.key,kind:'Jumper to the + rail',hex:0xd63333,
+      from:'Adapter '+a.key+', the common pin (pin 1 in this example)',to:'+ rail (3.3 V)',
+      joins:[['push','One end on the adapter’s common pin, the other in any + rail hole.']],
+      note:'Feeds 3.3 V to every pad on this plug. Without it no pad can raise a reading. Which pin is the common is what the probe test finds.',meshes:m});
+  });
+  addLabel('Insole (16 pads)',0xf0a830,[0,10,330],.8,footG);
+  addLabel('ESP32',0xf0a830,[EX+12.7,16,espZ(0)-10],.6,footG);
+  addLabel('Multiplexer',0xf0a830,[COLX.d-20,14,rowZ(8)],.55,footG);
+})();
+
+/* ============================ CAMERA / CONTROLS ============================ */
+var target=new THREE.Vector3(0,0,30);
+var sph={r:430,theta:0.62,phi:0.78};
+var autoFit=true, curView='all';
+
+var SCOPE={
+  all  :null,
+  board:{board:1,mux:1,power:1,resistor:1,esp32:1,espwire:1},
+  foot :{foot:1,sensor:1},
+  adapt:{adapter:1,ribbon:1,red:1}
+};
+var VIEWS={
+  all  :{theta:0.62, phi:0.78, scope:'all'},
+  board:{theta:0.55, phi:0.80, scope:'board'},
+  under:{theta:0.95, phi:0.80, scope:'adapt'},
+  foot :{theta:0.45, phi:0.72, scope:'foot'},
+  top  :{theta:0.02, phi:0.15, scope:'all'}
+};
+
+function applyCam(){
+  var sp=Math.max(0.03,Math.min(Math.PI-0.03,sph.phi));
+  camera.position.set(
+    target.x+sph.r*Math.sin(sp)*Math.sin(sph.theta),
+    target.y+sph.r*Math.cos(sp),
+    target.z+sph.r*Math.sin(sp)*Math.cos(sph.theta));
+  camera.up.set(0,1,0);
+  camera.lookAt(target);
+  camera.updateMatrixWorld();
+}
+
+function scopeBox(scope){
+  var want=SCOPE[scope];
+  var bb=new THREE.Box3();
+  for(var i=0;i<parts.length;i++){
+    var p=parts[i];
+    if(!p.visible) continue;
+    if(want && !want[p.group]) continue;
+    for(var j=0;j<p.meshes.length;j++) bb.expandByObject(p.meshes[j]);
+  }
+  if(bb.isEmpty()){
+    for(var i2=0;i2<parts.length;i2++){
+      var q=parts[i2]; if(!q.visible) continue;
+      for(var j2=0;j2<q.meshes.length;j2++) bb.expandByObject(q.meshes[j2]);
+    }
+  }
+  if(bb.isEmpty()) bb.setFromCenterAndSize(new THREE.Vector3(0,0,0),new THREE.Vector3(120,120,120));
+  return bb;
+}
+
+function dirFrom(th,ph){
+  return new THREE.Vector3(Math.sin(ph)*Math.sin(th),Math.cos(ph),Math.sin(ph)*Math.cos(th));
+}
+
+/* Frames `bb` for a given orbit direction so it lands inside the free
+   rectangle between the panels, whatever the window size. */
+function solveFrame(th,ph,bb){
+  var dir=dirFrom(th,ph);
+  var right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),dir);
+  if(right.lengthSq()<1e-6) right.set(1,0,0); else right.normalize();
+  var up=new THREE.Vector3().crossVectors(dir,right).normalize();
+
+  var w=window.innerWidth, h=window.innerHeight, wide=w>900;
+  var sl=wide?Math.min(300,w*0.26):8, sr=wide?Math.min(350,w*0.29):8;
+  var st=12, sb=wide?110:170;
+  var sw=Math.max(120,w-sl-sr), sh=Math.max(120,h-st-sb);
+
+  var vf=camera.fov*Math.PI/180;
+  var tv=Math.tan(vf/2)*(sh/h);
+  var tH=Math.tan(vf/2)*camera.aspect*(sw/w);
+
+  var c=bb.getCenter(new THREE.Vector3()), mn=bb.min, mx=bb.max, d=1;
+  for(var i=0;i<8;i++){
+    var v=new THREE.Vector3(i&1?mx.x:mn.x,i&2?mx.y:mn.y,i&4?mx.z:mn.z).sub(c);
+    var z=v.dot(dir), x=Math.abs(v.dot(right)), y=Math.abs(v.dot(up));
+    d=Math.max(d, z+x/tH, z+y/tv);
+  }
+  d=Math.max(d*1.07,30);
+
+  var perPx=2*d*Math.tan(vf/2)/h;
+  var offX=(sl+sw/2)-w/2, offY=(st+sh/2)-h/2;
+  var t=c.clone().addScaledVector(right,-offX*perPx).addScaledVector(up,offY*perPx);
+  return {r:d,theta:th,phi:ph,t:t};
+}
+
+function goView(k,anim){
+  var v=VIEWS[k]||VIEWS.all;
+  curView=VIEWS[k]?k:'all';
+  autoFit=true;
+  var f=solveFrame(v.theta,v.phi,scopeBox(v.scope));
+  if(anim) tweenTo(f.r,f.theta,f.phi,f.t);
+  else { sph.r=f.r; sph.theta=f.theta; sph.phi=f.phi; target.copy(f.t); applyCam(); }
+}
+function fitAll(anim){ goView(curView,anim); }
+function reframe(){
+  var v=VIEWS[curView]||VIEWS.all;
+  var f=solveFrame(sph.theta,sph.phi,scopeBox(v.scope));
+  sph.r=f.r; target.copy(f.t); applyCam();
+}
+
+var tw=null;
+function tweenTo(r,th,ph,t){
+  var dth=th-sph.theta; while(dth>Math.PI)dth-=2*Math.PI; while(dth<-Math.PI)dth+=2*Math.PI;
+  tw={t0:performance.now(),d:620,r0:sph.r,r1:r,th0:sph.theta,dth:dth,ph0:sph.phi,ph1:ph,
+      p0:target.clone(),p1:t.clone()};
+}
+function stepTween(now){
+  if(!tw) return;
+  var k=Math.min(1,(now-tw.t0)/tw.d), e=k<.5?2*k*k:-1+(4-2*k)*k;
+  sph.r=tw.r0+(tw.r1-tw.r0)*e;
+  sph.theta=tw.th0+tw.dth*e;
+  sph.phi=tw.ph0+(tw.ph1-tw.ph0)*e;
+  target.lerpVectors(tw.p0,tw.p1,e);
+  applyCam();
+  if(k>=1) tw=null;
+}
+
+var dom=renderer.domElement;
+var drag=null;
+dom.addEventListener('pointerdown',function(e){
+  dom.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,pan:(e.button===1||e.button===2||e.shiftKey),moved:0};
+  autoFit=false;
+  tw=null;
+});
+dom.addEventListener('pointermove',function(e){
+  if(!drag){ hover(e); return; }
+  var dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  drag.moved+=Math.abs(dx)+Math.abs(dy);
+  drag.x=e.clientX; drag.y=e.clientY;
+  if(drag.pan){
+    var s=sph.r*0.0016;
+    var vR=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);
+    var vU=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+    target.addScaledVector(vR,-dx*s);
+    target.addScaledVector(vU, dy*s);
+  }else{
+    sph.theta-=dx*0.0062;
+    sph.phi=Math.max(0.03,Math.min(Math.PI-0.03,sph.phi-dy*0.0062));
+  }
+  applyCam();
+});
+function endDrag(e){
+  if(drag&&drag.moved<6) pick(e);
+  drag=null;
+}
+dom.addEventListener('pointerup',endDrag);
+dom.addEventListener('pointercancel',function(){drag=null;});
+dom.addEventListener('contextmenu',function(e){e.preventDefault();});
+dom.addEventListener('wheel',function(e){
+  e.preventDefault();
+  autoFit=false;
+  sph.r=Math.max(40,Math.min(2600,sph.r*(1+(e.deltaY>0?0.12:-0.12))));
+  tw=null; applyCam();
+},{passive:false});
+
+// pinch
+var pinch=null;
+dom.addEventListener('touchstart',function(e){
+  if(e.touches.length===2){
+    pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    drag=null;
+  }
+},{passive:true});
+dom.addEventListener('touchmove',function(e){
+  if(e.touches.length===2&&pinch){
+    var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    autoFit=false; sph.r=Math.max(40,Math.min(2600,sph.r*pinch/d)); pinch=d; applyCam();
+    e.preventDefault();
+  }
+},{passive:false});
+dom.addEventListener('touchend',function(){pinch=null;});
+
+/* ============================ PICKING ============================ */
+var ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
+var tip=document.getElementById('tip');
+var hovered=null, selected=null, isoChan=null;
+
+function hitAt(e){
+  var r=dom.getBoundingClientRect();
+  ndc.x=((e.clientX-r.left)/r.width)*2-1;
+  ndc.y=-((e.clientY-r.top)/r.height)*2+1;
+  ray.setFromCamera(ndc,camera);
+  var live=pickable.filter(function(m){return m.visible&&m.parent&&m.parent.visible&&m.userData.part.visible;});
+  var hits=ray.intersectObjects(live,false);
+  for(var i=0;i<hits.length;i++){
+    var p=hits[i].object.userData.part;
+    if(p&&p.visible) return p;
+  }
+  return null;
+}
+function hover(e){
+  if(drag) return;
+  var p=hitAt(e);
+  if(p!==hovered){
+    hovered=p;
+    paint();
+  }
+  if(p){
+    dom.style.cursor='pointer';
+    tip.style.display='block'; tip.textContent=p.name;
+    var x=Math.min(e.clientX+14,window.innerWidth-tip.offsetWidth-10);
+    tip.style.left=x+'px'; tip.style.top=(e.clientY+16)+'px';
+  }else{
+    dom.style.cursor='grab'; tip.style.display='none';
+  }
+}
+dom.addEventListener('pointerleave',function(){hovered=null;tip.style.display='none';paint();});
+
+function pick(e){
+  var p=hitAt(e);
+  select(p);
+}
+
+/* ============================ VISUAL STATE ============================ */
+function paint(){
+  for(var i=0;i<parts.length;i++){
+    var p=parts[i];
+    var dim=false;
+    if(isoChan&&p.chan!==isoChan&&p.group!=='ribbon'&&p.group!=='mux') dim=true;
+    var hot=(p===hovered)||(p===selected);
+    for(var j=0;j<p.meshes.length;j++){
+      var m=p.meshes[j];
+      if(!m.material) continue;
+      m.visible=p.visible;
+      var em=(p._em&&p._em[j]!==undefined)?p._em[j]:0x000000;
+      if(m.material.emissive){
+        if(p===selected) m.material.emissive.setHex(0x6a4a0b);
+        else if(p===hovered) m.material.emissive.setHex(0x3a3f4a);
+        else m.material.emissive.setHex(em);
+      }
+      m.material.opacity=dim?(hot?0.6:0.1):1;
+      m.material.depthWrite=!dim;
+    }
+  }
+  renderLabels();
+}
+
+var labelsOn=true;
+function renderLabels(){
+  for(var i=0;i<labels.length;i++) labels[i].visible=labelsOn;
+}
+
+/* ============================ UI ============================ */
+var chanList=document.getElementById('chanList'), grpList=document.getElementById('grpList');
+function hx(n){ return '#'+('000000'+n.toString(16)).slice(-6); }
+
+CH.forEach(function(c){
+  var d=document.createElement('div'); d.className='row'; d.dataset.ch=c.key;
+  d.innerHTML='<span class="sw" style="background:'+hx(c.hex)+'"></span>'+
+    '<span class="nm">'+c.label+'</span>';
+  d.onclick=function(){ isoChan=(isoChan===c.key)?null:c.key; syncUI(); paint(); if(isoChan) select(byId['sig_'+c.key]); };
+  chanList.appendChild(d);
+});
+var allRow=document.createElement('div');
+allRow.className='row'; allRow.style.gridColumn='1 / -1'; allRow.innerHTML='<span class="sw" style="background:#39404d"></span><span class="nm">Show everything</span>';
+allRow.onclick=function(){ isoChan=null; syncUI(); paint(); };
+chanList.appendChild(allRow);
+
+var EYE='<svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+GROUPS.forEach(function(g){
+  var n=parts.filter(function(p){return p.group===g.key;}).length;
+  var d=document.createElement('div'); d.className='row'; d.dataset.grp=g.key;
+  d.innerHTML='<span class="sw" style="background:'+hx(g.hex)+'"></span>'+
+    '<span class="nm">'+g.name+'</span><span class="ct">'+n+'</span>'+EYE;
+  d.onclick=function(){
+    var on=parts.some(function(p){return p.group===g.key&&p.visible;});
+    parts.forEach(function(p){ if(p.group===g.key) p.visible=!on; });
+    if(selected&&!selected.visible) select(null);
+    syncUI(); paint(); if(autoFit) reframe();
+  };
+  grpList.appendChild(d);
+});
+
+function syncUI(){
+  Array.prototype.forEach.call(chanList.children,function(el){
+    if(!el.dataset.ch) return;
+    el.classList.toggle('off', !!(isoChan&&isoChan!==el.dataset.ch));
+  });
+  Array.prototype.forEach.call(grpList.children,function(el){
+    var on=parts.some(function(p){return p.group===el.dataset.grp&&p.visible;});
+    el.classList.toggle('off',!on);
+  });
+  var hid=parts.filter(function(p){return !p.visible;}).length;
+  var hb=document.getElementById('hidebar');
+  if(hid){ hb.style.display='flex'; document.getElementById('hideTxt').textContent=hid+' part'+(hid>1?'s':'')+' hidden'; }
+  else hb.style.display='none';
+}
+document.getElementById('showAll').onclick=function(){
+  parts.forEach(function(p){p.visible=true;}); syncUI(); paint();
+};
+
+var detail=document.getElementById('detail'), emptyEl=document.getElementById('empty');
+function select(p){
+  selected=p||null;
+  if(!p){ detail.style.display='none'; emptyEl.style.display='block'; paint(); return; }
+  emptyEl.style.display='none'; detail.style.display='block';
+  var h='<div id="selName"><span class="sw" style="background:'+hx(p.hex)+'"></span><span>'+p.name+'</span></div>'+
+        '<div id="selKind">'+p.kind+'</div>'+
+        '<div class="kv"><div class="k">From</div><div>'+p.from+'</div>'+
+        '<div class="k">To</div><div>'+p.to+'</div></div>';
+  if(p.joins&&p.joins.length){
+    h+='<div class="k" style="color:var(--mut);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px">How it joins</div>';
+    p.joins.forEach(function(j){
+      var J=JOIN[j[0]]||JOIN.none;
+      h+='<div class="jn"><span class="pill" style="background:'+J.c+'22;color:'+J.c+'">'+J.t+'</span><span>'+j[1]+'</span></div>';
+    });
+  }
+  if(p.note) h+='<div class="note" style="margin-top:12px">'+p.note+'</div>';
+  h+='<div class="btns">'+
+     '<button class="sm" id="bHide">Hide this</button>'+
+     '<button class="sm" id="bFocus">Zoom to it</button>'+
+     (p.chan?'<button class="sm pri" id="bIso">Trace this channel</button>':'')+
+     '</div>';
+  detail.innerHTML=h;
+  document.getElementById('bHide').onclick=function(){ p.visible=false; select(null); syncUI(); paint(); };
+  document.getElementById('bFocus').onclick=function(){ focusPart(p); };
+  if(p.chan) document.getElementById('bIso').onclick=function(){ isoChan=p.chan; syncUI(); paint(); };
+  paint();
+}
+function focusPart(p){
+  var bb=new THREE.Box3();
+  p.meshes.forEach(function(m){ bb.expandByObject(m); });
+  var c=bb.getCenter(new THREE.Vector3()), sz=bb.getSize(new THREE.Vector3());
+  var r=Math.max(45,Math.max(sz.x,sz.y,sz.z)*2.4);
+  tweenTo(r,sph.theta,sph.phi,c);
+}
+
+var viewSeg=document.getElementById('viewSeg');
+Array.prototype.forEach.call(viewSeg.querySelectorAll('button'),function(b){
+  b.onclick=function(){
+    Array.prototype.forEach.call(viewSeg.querySelectorAll('button'),function(x){x.classList.remove('on');});
+    b.classList.add('on');
+    goView(b.dataset.v,true);
+  };
+});
+document.getElementById('fitBtn').onclick=function(){
+  var v=VIEWS[curView]||VIEWS.all;
+  var f=solveFrame(sph.theta,sph.phi,scopeBox(v.scope));
+  autoFit=true; tweenTo(f.r,f.theta,f.phi,f.t);
+};
+document.getElementById('lblBtn').onclick=function(){
+  labelsOn=!labelsOn; this.textContent='Labels: '+(labelsOn?'on':'off'); renderLabels();
+};
+document.getElementById('resetBtn').onclick=function(){
+  parts.forEach(function(p){p.visible=true;});
+  isoChan=null; select(null); document.getElementById('exp').value=0; explode(0);
+  Array.prototype.forEach.call(viewSeg.querySelectorAll('button'),function(x){x.classList.remove('on');});
+  viewSeg.querySelector('button').classList.add('on');
+  goView('all',true); syncUI(); paint();
+};
+document.getElementById('exp').oninput=function(){ explode(+this.value); };
+function explode(v){
+  var k=v/100;
+  aboveG.position.y=k*40;
+}
+
+window.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){ select(null); isoChan=null; syncUI(); paint(); return; }
+  if(e.key==='f'||e.key==='F'){ document.getElementById('fitBtn').onclick(); return; }
+  var dx=0,dy=0;
+  if(e.key==='ArrowLeft')dx=-1; else if(e.key==='ArrowRight')dx=1;
+  else if(e.key==='ArrowUp')dy=-1; else if(e.key==='ArrowDown')dy=1;
+  if(!dx&&!dy) return;
+  e.preventDefault(); autoFit=false; tw=null;
+  var s2=sph.r*0.05;
+  var vR=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);
+  var vU=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+  target.addScaledVector(vR,dx*s2); target.addScaledVector(vU,-dy*s2);
+  applyCam();
+});
+
+/* ============================ LOOP ============================ */
+function resize(){
+  var w=window.innerWidth,h=window.innerHeight;
+  camera.aspect=w/h; camera.updateProjectionMatrix();
+  renderer.setSize(w,h,false);
+  if(autoFit) reframe();
+}
+window.addEventListener('resize',resize);
+resize();
+goView('all',false);
+syncUI(); paint();
+
+function loop(t){
+  requestAnimationFrame(loop);
+  stepTween(t||0);
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(loop);
+loadEl.style.display='none';
+
+})();
+</script>
+</body>
+</html>

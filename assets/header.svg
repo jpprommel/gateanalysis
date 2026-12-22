@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="gait-lab: walking, calf raise and foot pressure analysis at home">
+<rect width="1200" height="300" rx="18" fill="#14202b"/>
+<circle cx="901" cy="50" r="14.8" fill="#f0881d" fill-opacity=".9"/>
+<circle cx="869" cy="50" r="12.1" fill="#e0b041" fill-opacity=".9"/>
+<circle cx="836" cy="62" r="10.7" fill="#a2967a" fill-opacity=".9"/>
+<circle cx="904" cy="94" r="16.5" fill="#eb620f" fill-opacity=".9"/>
+<circle cx="878" cy="90" r="15.2" fill="#ee7e1a" fill-opacity=".9"/>
+<circle cx="852" cy="94" r="13.4" fill="#f3a527" fill-opacity=".9"/>
+<circle cx="827" cy="106" r="11.6" fill="#cba754" fill-opacity=".9"/>
+<circle cx="891" cy="134" r="10.7" fill="#a2967a" fill-opacity=".9"/>
+<circle cx="847" cy="138" r="11.2" fill="#b79e67" fill-opacity=".9"/>
+<circle cx="829" cy="164" r="11.6" fill="#cba754" fill-opacity=".9"/>
+<circle cx="883" cy="173" r="9.8" fill="#78859f" fill-opacity=".9"/>
+<circle cx="849" cy="180" r="11.2" fill="#b79e67" fill-opacity=".9"/>
+<circle cx="881" cy="220" r="14.3" fill="#f19220" fill-opacity=".9"/>
+<circle cx="848" cy="220" r="14.8" fill="#f0881d" fill-opacity=".9"/>
+<circle cx="878" cy="247" r="16.1" fill="#ec6b13" fill-opacity=".9"/>
+<circle cx="851" cy="247" r="15.6" fill="#ed7516" fill-opacity=".9"/>
+<circle cx="989" cy="50" r="14.8" fill="#f0881d" fill-opacity=".9"/>
+<circle cx="1021" cy="50" r="12.1" fill="#e0b041" fill-opacity=".9"/>
+<circle cx="1054" cy="62" r="10.7" fill="#a2967a" fill-opacity=".9"/>
+<circle cx="986" cy="94" r="16.5" fill="#eb620f" fill-opacity=".9"/>
+<circle cx="1012" cy="90" r="15.2" fill="#ee7e1a" fill-opacity=".9"/>
+<circle cx="1038" cy="94" r="13.4" fill="#f3a527" fill-opacity=".9"/>
+<circle cx="1063" cy="106" r="11.6" fill="#cba754" fill-opacity=".9"/>
+<circle cx="999" cy="134" r="10.7" fill="#a2967a" fill-opacity=".9"/>
+<circle cx="1043" cy="138" r="11.2" fill="#b79e67" fill-opacity=".9"/>
+<circle cx="1061" cy="164" r="11.6" fill="#cba754" fill-opacity=".9"/>
+<circle cx="1007" cy="173" r="9.8" fill="#78859f" fill-opacity=".9"/>
+<circle cx="1041" cy="180" r="11.2" fill="#b79e67" fill-opacity=".9"/>
+<circle cx="1009" cy="220" r="14.3" fill="#f19220" fill-opacity=".9"/>
+<circle cx="1042" cy="220" r="14.8" fill="#f0881d" fill-opacity=".9"/>
+<circle cx="1012" cy="247" r="16.1" fill="#ec6b13" fill-opacity=".9"/>
+<circle cx="1039" cy="247" r="15.6" fill="#ed7516" fill-opacity=".9"/>
+<text x="64" y="142" font-family="Helvetica,Arial,sans-serif" font-size="76" font-weight="700" fill="#fff">gait-lab</text>
+<text x="68" y="188" font-family="Helvetica,Arial,sans-serif" font-size="25" fill="#b9c7d3">Walking, calf raises and foot pressure,</text>
+<text x="68" y="220" font-family="Helvetica,Arial,sans-serif" font-size="25" fill="#b9c7d3">measured at home with two phones and an insole</text></svg>

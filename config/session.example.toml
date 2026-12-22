@@ -1,0 +1,54 @@
+# Copy to <your session folder>/session.toml and fill it in. Every script in walking/ reads it
+# from the folder named in the GAIT_SESSION environment variable (default: current folder).
+# session.toml describes a real person. It is gitignored. Do not commit it.
+
+[subject]
+height_m = 1.75        # sets the 3D scale: a 1% error here is a 1% error in every distance
+mass_kg = 70.0         # used by the OpenCap marker estimator
+focus_side = "R"       # the side you want examined first (gaitkit --op)
+
+[treadmill]
+speed_mps = 1.12       # 2.5 mph. Used to check the 3D scale independently of height
+
+[conditions.shoes]     # one block per continuous pair of recordings
+side = "shoes_side.MOV"
+rear = "shoes_rear.MOV"
+rear_minus_side_s = 0.0   # printed by sync_audio.py
+
+[conditions.barefoot]
+side = "barefoot_side.MOV"
+rear = "barefoot_rear.MOV"
+rear_minus_side_s = 0.0
+
+# start_s is on the SIDE camera's clock. Keep only steady walking.
+[segments.shoes_calib]
+condition = "shoes"
+start_s = 10.0
+duration_s = 60.0
+kind = "calibration"
+
+[segments.shoes_walk1]
+condition = "shoes"
+start_s = 88.0
+duration_s = 60.0
+
+[segments.shoes_walk2]
+condition = "shoes"
+start_s = 184.0
+duration_s = 50.0
+
+[segments.barefoot_calib]
+condition = "barefoot"
+start_s = 0.0
+duration_s = 40.0
+kind = "calibration"
+
+[segments.barefoot_walk1]
+condition = "barefoot"
+start_s = 52.0
+duration_s = 60.0
+
+[segments.barefoot_walk2]
+condition = "barefoot"
+start_s = 130.0
+duration_s = 40.0

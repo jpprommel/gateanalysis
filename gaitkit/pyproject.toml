@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gaitkit"
+version = "0.2.0"
+description = "Two-phone treadmill gait analysis on top of Pose2Sim: metrics, flagged overlay videos, reference ghost, HTML report"
+requires-python = ">=3.10"
+dependencies = ["pose2sim>=0.10.49", "numpy", "scipy", "matplotlib", "opencv-python", "imageio-ffmpeg"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+gaitkit = "gaitkit.cli:main"
+
+[tool.setuptools]
+packages = ["gaitkit"]

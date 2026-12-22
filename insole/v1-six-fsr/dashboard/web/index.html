@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Plantar pressure insole &mdash; live dashboard</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>&#128099;</text></svg>" />
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">&#9679;&#9679;</span>
+    <div>
+      <h1>Plantar pressure insole</h1>
+      <div class="sub mono" id="subtitle">connecting&hellip;</div>
+    </div>
+  </div>
+
+  <div class="capture-block">
+    <button id="capture-btn" class="btn capture">Start capture</button>
+    <div id="capture-status" class="capture-status">not recording</div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="seg" id="view-toggle">
+      <button data-view="2d" class="on">2D map</button>
+      <button data-view="3d">3D foot</button>
+    </div>
+    <button class="btn ghost" id="cal-open">Calibrate&hellip;</button>
+    <span class="link-dot" id="link-dot" title="link to bridge"></span>
+  </div>
+</header>
+
+<main>
+  <section class="panel foot-panel">
+    <div class="panel-head">
+      <h2>Pressure map</h2>
+      <div class="panel-tools">
+        <span class="small dim" id="view-hint">left foot on the left, toes up</span>
+        <span class="sim-tools" id="sim-tools" hidden>
+          <label class="small dim">simulate
+            <select id="sim-pattern">
+              <option value="walk">walking</option>
+              <option value="calfraise">calf raises</option>
+              <option value="stand">quiet standing</option>
+            </select>
+          </label>
+        </span>
+        <span class="view3d-tools" id="view3d-tools" hidden>
+          <button class="btn small ghost" id="view-reset">Reset view</button>
+          <button class="btn small ghost" id="view-top">Top-down</button>
+        </span>
+      </div>
+    </div>
+    <div class="foot-stage">
+      <canvas id="foot2d" class="view-layer"></canvas>
+      <div id="foot3d" class="view-layer" hidden></div>
+    </div>
+  </section>
+
+  <section class="panel side-panel">
+    <div class="panel-head"><h2>Connection &amp; health</h2></div>
+    <div id="health"></div>
+  </section>
+
+  <section class="panel num-panel">
+    <div class="panel-head">
+      <h2>Channels</h2>
+      <span class="dim mono">live per-sensor readout</span>
+    </div>
+    <div id="numeric"></div>
+  </section>
+
+  <section class="panel trace-panel">
+    <div class="panel-head">
+      <h2>Time series</h2>
+      <div class="panel-tools">
+        <div class="seg small" id="unit-toggle">
+          <button data-unit="pct" class="on">%</button>
+          <button data-unit="mv">mV</button>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <canvas id="traces"></canvas>
+  </section>
+
+  <section class="panel rec-panel">
+    <div class="panel-head">
+      <h2>Recordings</h2>
+      <span class="small dim mono" id="rec-dir">recordings/</span>
+    </div>
+    <div id="rec-list" class="rec-list"></div>
+  </section>
+</main>
+
+<div class="modal" id="cal-modal"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  privacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check_privacy.py
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install numpy scipy matplotlib opencv-python-headless imageio-ffmpeg pytest && pip install --no-deps -e gaitkit
+      - run: python -m compileall -q walking calf_raise unified tools
+      - run: python -m pytest -q tests
+      - run: python -m pytest -q
+        working-directory: gaitkit/tests
+  insole-v1-dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -r requirements.txt && python test/run_all.py protocol calibration frontend sim capture ws serial
+        working-directory: insole/v1-six-fsr/dashboard
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: esp32:esp32:esp32
+          platforms: |
+            - name: esp32:esp32
+              source-url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          sketch-paths: |
+            - insole/v2-ready-made/InsoleReader
+            - insole/v1-six-fsr/firmware/insole_firmware

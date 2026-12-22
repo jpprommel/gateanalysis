@@ -1,0 +1,99 @@
+# Pose2Sim configuration written by gaitkit for: 2 phones, treadmill walking, Body_with_feet (HALPE_26).
+# Keys not listed here fall back to Pose2Sim defaults. Board: US Letter, 7x5 squares of 35 mm (6x4 inner corners)
+# Corner counts are INNER corners as [H, W]; square sizes in mm.
+
+[project]
+multi_person = false
+participant_height = __HEIGHT_M__   # filled in from session.toml by run_session.sh
+participant_mass = __MASS_KG__
+frame_rate = 30
+frame_range = 'auto'                   # gaitkit maps frames through the TRC Frame# column
+
+[pose]
+pose_model = 'Body_with_feet'          # HALPE_26: heels, big toes and small toes
+mode = 'balanced'                      # 'performance' if you have a GPU, 'lightweight' if slow
+det_frequency = 4
+device = 'auto'
+backend = 'auto'
+display_detection = false              # no pop-up windows, allows parallel processing
+overwrite_pose = false
+save_video = 'to_video'
+output_format = 'openpose'
+
+[synchronization]
+synchronization_gui = false
+display_sync_plots = false
+save_sync_plots = true
+keypoints_to_consider = ['RWrist', 'LWrist']   # the clap at the start of each clip
+approx_time_maxspeed = 'auto'
+time_range_around_maxspeed = 2.0
+likelihood_threshold_synchronization = 0.4
+filter_cutoff = 6
+filter_order = 4
+
+[calibration]
+calibration_type = 'calculate'
+   [calibration.calculate]
+   save_debug_images = true
+      [calibration.calculate.intrinsics]
+      overwrite_intrinsics = false     # computed once per phone, then reused
+      intrinsics_extension = 'mp4'     # gaitkit sets this to the extension it finds
+      extract_every_N_sec = 0.5
+      intrinsics_corners_nb = [4, 6]
+      intrinsics_square_size = 35
+      show_detection_intrinsics = false
+      [calibration.calculate.extrinsics]
+      calculate_extrinsics = true      # redo every session (the phones move)
+      extrinsics_method = 'board'
+      extrinsics_extension = 'png'     # gaitkit extracts one still per camera
+      show_reprojection_error = false
+      moving_cameras = false
+         [calibration.calculate.extrinsics.board]
+         board_position = 'vertical'   # board held upright, turned about 45 deg so both phones see it
+         extrinsics_corners_nb = [4, 6]
+         extrinsics_square_size = 35
+         show_reprojection_error = false   # Pose2Sim reads this key here too; true opens a confirm window
+
+[personAssociation]
+   [personAssociation.single_person]
+   likelihood_threshold_association = 0.3
+   reproj_error_threshold_association = 20
+   tracked_keypoint = 'Neck'
+
+[triangulation]
+reproj_error_threshold_triangulation = 15
+likelihood_threshold_triangulation = 0.3
+min_cameras_for_triangulation = 2
+interp_if_gap_smaller_than = 20
+interpolation = 'linear'
+remove_incomplete_frames = false
+sections_to_keep = 'all'
+fill_large_gaps_with = 'nan'           # gaitkit interpolates and flags long gaps
+show_interp_indices = true
+make_c3d = false
+
+[filtering]
+reject_outliers = true
+filter = true
+type = 'butterworth'
+display_figures = false
+save_filt_plots = true
+make_c3d = false
+   [filtering.butterworth]
+   cut_off_frequency = 6
+   order = 4
+
+[markerAugmentation]
+feet_on_floor = false
+make_c3d = false
+
+[kinematics]
+use_augmentation = false
+use_simple_model = false
+right_left_symmetry = true             # symmetric segment scaling only; joint motion asymmetry is still measured
+default_height = __HEIGHT_M__
+remove_individual_scaling_setup = true
+remove_individual_ik_setup = true
+
+[logging]
+use_custom_logging = false

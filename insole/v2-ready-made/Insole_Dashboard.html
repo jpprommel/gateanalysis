@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insole Dashboard</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1b1e24;--mut:#6b7380;--line:#dfe3e8;--acc:#d9822b;--ok:#16905a;--bad:#d23c3c;--blue:#2563c9;--L:#2563c9;--R:#d9822b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:#1b1e24;color:#fff;padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{background:transparent;border:0;color:#aab2bf;font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer}
+.tabs button.on{background:#fff;color:#1b1e24}
+.status{margin-left:auto;display:flex;gap:10px;font-size:13px}
+.pill{padding:4px 10px;border-radius:99px;background:#333a46;color:#aab2bf;font-weight:600}
+.pill.live{background:#16905a;color:#fff}
+.pill.demo{background:#d9822b;color:#fff}
+main{max-width:1180px;margin:0 auto;padding:20px}
+section{display:none}
+section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:17px}
+.card h3{margin:14px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.sub{color:var(--mut);margin:0 0 12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+button.b{font:inherit;font-weight:600;padding:9px 16px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.b:hover{background:#f0f2f5}
+button.b.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b.rec{background:var(--bad);border-color:var(--bad);color:#fff}
+button.b:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.step{display:flex;gap:12px;margin:10px 0}
+.step .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+.note{background:#fff7ea;border-left:4px solid var(--acc);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.note.ok{background:#eaf7f0;border-color:var(--ok)}
+.note.bad{background:#fdeeee;border-color:var(--bad)}
+.bars{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;height:150px;align-items:end;margin-top:8px}
+.bar{background:#e8ebef;border-radius:4px;height:100%;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;right:0;bottom:0;background:var(--blue);border-radius:4px}
+.bar.hot i{background:var(--acc)}
+.barlab{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;font-size:11px;color:var(--mut);text-align:center;margin-top:3px}
+canvas{display:block;max-width:100%}
+.foot{background:#fafbfc;border:1px solid var(--line);border-radius:10px}
+.kpi{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:24px;line-height:1.2}
+.kpi span{color:var(--mut);font-size:12.5px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}
+.chip{border:1px solid var(--line);border-radius:7px;padding:5px 0;text-align:center;font-size:12.5px;font-weight:600;color:var(--mut);background:#fff}
+.chip.done{background:#eaf7f0;border-color:#9fd4b8;color:#0e6b42}
+.chip.act{background:var(--acc);border-color:var(--acc);color:#fff}
+.big{font-size:20px;font-weight:700}
+input[type=text]{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-width:220px}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut);align-items:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+ul.plain{margin:6px 0 0 18px;padding:0}
+ul.plain li{margin:4px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Insole Dashboard</h1>
+  <div class="tabs" id="tabs">
+    <button data-t="connect" class="on">1 · Connect</button>
+    <button data-t="map">2 · Map sensors</button>
+    <button data-t="live">3 · Live &amp; record</button>
+    <button data-t="analysis">4 · Analysis</button>
+  </div>
+  <div class="status"><span class="pill" id="pillL">LEFT off</span><span class="pill" id="pillR">RIGHT off</span></div>
+</header>
+<main>
+
+<!-- ======================= CONNECT ======================= -->
+<section id="t-connect" class="on">
+  <div class="card">
+    <h2>Connect your insoles</h2>
+    <p class="sub">Each ESP32 plugs into the laptop with its own USB cable. Connect them one at a time so you know which is which.</p>
+    <div id="noSerial" class="note bad" style="display:none"><b>This browser can't talk to USB devices.</b> Open this file in <b>Google Chrome</b> or <b>Microsoft Edge</b> on a laptop or desktop. (Safari, Firefox and phones won't work.) You can still press <b>Try the demo</b> to look around.</div>
+    <div class="step"><div class="n">1</div><div>Plug in the <b>LEFT</b> foot's USB cable only. Click <b>Connect LEFT</b>. A small window lists USB devices: pick the one that mentions <i>CP210x</i>, <i>CH340</i>, <i>USB Serial</i> or <i>UART</i>, then <b>Connect</b>.</div></div>
+    <div class="step"><div class="n">2</div><div>Plug in the <b>RIGHT</b> foot's cable. Click <b>Connect RIGHT</b> and pick the new device that appeared.</div></div>
+    <div class="step"><div class="n">3</div><div>Press on a sensor with your thumb. One blue bar below should jump. If it does, you're wired correctly.</div></div>
+    <div class="row" style="margin-top:12px">
+      <button class="b pri" id="btnL">Connect LEFT</button>
+      <button class="b pri" id="btnR">Connect RIGHT</button>
+      <button class="b" id="btnDemo">Try the demo (no hardware)</button>
+      <button class="b" id="btnTare">Zero both feet</button>
+    </div>
+    <p class="sub" style="margin-top:10px"><b>Zero both feet</b> = "this is what nothing feels like". Press it with the insoles lying flat and nobody standing on them. Do it once each time you start.</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>LEFT — 16 channels <span id="hzL" class="sub"></span></h2>
+      <div class="bars" id="barsL"></div><div class="barlab" id="labL"></div></div>
+    <div class="card"><h2>RIGHT — 16 channels <span id="hzR" class="sub"></span></h2>
+      <div class="bars" id="barsR"></div><div class="barlab" id="labR"></div></div>
+  </div>
+  <div class="card">
+    <h2>Common-wire finder</h2>
+    <p class="sub">Only needed once, during the build (guide step "Find the common wire"). It counts how many <i>different</i> bars have moved since you pressed Reset.</p>
+    <div class="row"><button class="b" id="btnFind">Reset counter</button>
+      <span>LEFT: <b id="findL">0</b> bars moved</span><span>RIGHT: <b id="findR">0</b> bars moved</span></div>
+    <p class="sub" style="margin-top:8px"><b>3 or more</b> = the pin your probe wire is touching is the <b>common</b>. <b>2 or fewer</b> = it is not. (One bar sits at full the whole time: that is the pin the probe is touching. It counts.)</p>
+  </div>
+</section>
+
+<!-- ======================= MAP ======================= -->
+<section id="t-map">
+  <div class="card">
+    <h2>Tell the dashboard where each sensor is</h2>
+    <p class="sub">You only do this once. It means you never have to care which wire went into which hole.</p>
+    <div class="row">
+      <button class="b pri" id="mapL">Map LEFT foot</button>
+      <button class="b" id="mapR">Map RIGHT foot</button>
+      <button class="b" id="mapClear">Clear this foot</button>
+      <button class="b" id="mapTypical">Use a typical layout</button>
+      <button class="b" id="mapSave">Save mapping to a file</button>
+      <label class="b" style="display:inline-block">Load mapping file<input type="file" id="mapLoad" accept=".json" hidden></label>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2 id="mapTitle">LEFT foot — click where the sensor is</h2>
+      <p class="sub">Picture = your insole seen from above, toes at the top.</p>
+      <canvas id="mapCv" class="foot" width="380" height="640" style="cursor:crosshair"></canvas>
+    </div>
+    <div class="card">
+      <h2>How to do it</h2>
+      <div class="step"><div class="n">1</div><div>Lay the insole flat on a table. Press <b>Zero both feet</b> on tab 1 if you haven't.</div></div>
+      <div class="step"><div class="n">2</div><div>Press <b>one</b> sensor pad firmly with your thumb and hold it.</div></div>
+      <div class="step"><div class="n">3</div><div>The box below says which channel woke up. While still pressing, <b>click the same spot on the foot picture</b>.</div></div>
+      <div class="step"><div class="n">4</div><div>Repeat for all 16 pads. Green = done.</div></div>
+      <div class="note" id="mapNow"><span class="big">Press a sensor…</span></div>
+      <h3>Channels</h3>
+      <div class="chips" id="mapChips"></div>
+      <p class="sub" style="margin-top:10px" id="mapCount"></p>
+      <div class="note">A pad that wakes <b>no</b> channel means its wire isn't connected (or it's on a spare pin). A channel that never turns green is connected to a spare pin. Both are covered in the guide's troubleshooting table.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= LIVE ======================= -->
+<section id="t-live">
+  <div class="card">
+    <div class="row">
+      <button class="b rec" id="btnRec">● Start recording</button>
+      <input type="text" id="recName" placeholder="Name this trial, e.g. walk-barefoot-1">
+      <span id="recInfo" class="sub" style="margin:0">Not recording</span>
+      <span style="flex:1"></span>
+      <button class="b" id="btnCsv" disabled>Save recording (.csv)</button>
+      <button class="b pri" id="btnAnalyze" disabled>Analyze this recording →</button>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Pressure map</h2>
+      <p class="sub">Brighter = more pressure. White dot = centre of pressure.</p>
+      <canvas id="liveCv" class="foot" width="560" height="520"></canvas>
+      <div class="row" style="margin-top:8px"><span class="sub" style="margin:0">Colour scale</span>
+        <input type="range" id="gain" min="300" max="3000" value="1500" style="flex:1"><span class="sub" style="margin:0" id="gainV">1500 mV = full colour</span></div>
+    </div>
+    <div>
+      <div class="grid3">
+        <div class="kpi"><b id="kBal">–</b><span>Left / right balance</span></div>
+        <div class="kpi"><b id="kStepL">0</b><span>Left steps (live)</span></div>
+        <div class="kpi"><b id="kStepR">0</b><span>Right steps (live)</span></div>
+      </div>
+      <div class="card" style="margin-top:12px"><h2>Total load, last 10 seconds</h2>
+        <div class="legend"><span><i class="sw" style="background:var(--L)"></i>Left</span><span><i class="sw" style="background:var(--R)"></i>Right</span></div>
+        <canvas id="stripCv" width="560" height="220"></canvas></div>
+      <div class="card"><h2>Front / back split</h2>
+        <p class="sub">Share of each foot's load on the heel, midfoot, forefoot and toes right now.</p>
+        <canvas id="regCv" width="560" height="120"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= ANALYSIS ======================= -->
+<section id="t-analysis">
+  <div class="card">
+    <h2>Analyze a walk</h2>
+    <p class="sub">Uses the recording you just made, or load a .csv you saved earlier.</p>
+    <div class="row">
+      <label class="b pri" style="display:inline-block">Load a saved recording (.csv)<input type="file" id="anLoad" accept=".csv" hidden></label>
+      <span id="anSrc" class="sub" style="margin:0">Nothing loaded yet.</span>
+    </div>
+  </div>
+  <div id="anOut" style="display:none">
+    <div class="grid3" id="anKpi"></div>
+    <div class="card" style="margin-top:16px"><h2>What this says, in plain words</h2><ul class="plain" id="anWords"></ul>
+      <p class="sub" style="margin-top:10px">Numbers are in sensor units (millivolts), not kilograms. They compare left with right and one walk with another very well; they are not a medical measurement.</p></div>
+    <div class="grid2">
+      <div class="card"><h2>Timing, per foot</h2><table id="anTable"></table></div>
+      <div class="card"><h2>Where the load went</h2><p class="sub">Share of all pressure over the whole walk.</p><canvas id="anReg" width="520" height="230"></canvas></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Peak pressure &amp; roll-through line</h2><p class="sub">Colour = highest pressure each sensor saw. Line = average path of the centre of pressure from landing (●) to push-off (▲).</p><canvas id="anFeet" class="foot" width="520" height="500"></canvas></div>
+      <div class="card"><h2>Average step, start to finish</h2><p class="sub">Total load through one average step, 0% = foot lands, 100% = foot leaves. Walking steps often show two humps: one as the heel lands, one at push-off.</p>
+        <div class="legend"><span><i class="sw" style="background:var(--L)"></i>Left</span><span><i class="sw" style="background:var(--R)"></i>Right</span></div>
+        <canvas id="anCurve" width="520" height="260"></canvas>
+        <h3>Whole recording</h3><canvas id="anTrace" width="520" height="150"></canvas></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* =====================================================================
+   Insole Dashboard - one file, no installs.
+   Data model: two feet (L, R), 16 channels each, values in millivolts.
+   ===================================================================== */
+const N=16, RATE=50;
+const feet={
+  L:{name:'LEFT', v:new Array(N).fill(0), base:new Array(N).fill(0), map:new Array(N).fill(null), port:null, on:false, frames:0, hz:0, moved:new Set(), stepOn:false, steps:0},
+  R:{name:'RIGHT',v:new Array(N).fill(0), base:new Array(N).fill(0), map:new Array(N).fill(null), port:null, on:false, frames:0, hz:0, moved:new Set(), stepOn:false, steps:0}
+};
+let demo=false, demoT0=0;
+const $=id=>document.getElementById(id);
+
+/* A typical 16-pad layout. x: 0 = big-toe side, 1 = little-toe side. y: 0 = toes, 1 = heel. */
+const TYPICAL=[[.22,.07],[.47,.07],[.72,.12],[.20,.26],[.40,.24],[.60,.26],[.79,.31],[.30,.43],
+               [.64,.45],[.78,.56],[.36,.60],[.62,.63],[.38,.80],[.63,.80],[.40,.92],[.61,.92]];
+
+/* ---------------- storage ---------------- */
+function saveMap(){ try{ localStorage.setItem('insoleMap',JSON.stringify({L:feet.L.map,R:feet.R.map})); }catch(e){} }
+function loadMap(){ try{ const m=JSON.parse(localStorage.getItem('insoleMap')||'null'); if(m){ if(m.L) feet.L.map=m.L; if(m.R) feet.R.map=m.R; } }catch(e){} }
+loadMap();
+
+/* ---------------- tabs ---------------- */
+let tab='connect';
+$('tabs').addEventListener('click',e=>{ const t=e.target.dataset.t; if(t) showTab(t); });
+function showTab(t){ tab=t;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));
+  if(t==='analysis' && rec.rows.length && !an.done) runAnalysisFromRec();
+}
+
+/* ---------------- serial ---------------- */
+if(!('serial' in navigator)) $('noSerial').style.display='block';
+async function connect(side){
+  const f=feet[side];
+  if(!('serial' in navigator)){ alert('Open this file in Chrome or Edge on a computer to connect over USB.'); return; }
+  try{
+    const port=await navigator.serial.requestPort();
+    await port.open({baudRate:115200});
+    f.port=port; f.on=true; demo=false; pills();
+    readLoop(side,port);
+  }catch(e){ if(e && e.name!=='NotFoundError') alert('Could not open that device.\n\nIs the Arduino Serial Monitor still open? Close it and try again.\n\n('+e.message+')'); }
+}
+async function readLoop(side,port){
+  const f=feet[side]; const dec=new TextDecoder(); let buf='';
+  const reader=port.readable.getReader();
+  try{
+    for(;;){
+      const {value,done}=await reader.read(); if(done) break;
+      buf+=dec.decode(value,{stream:true});
+      let i; while((i=buf.indexOf('\n'))>=0){ const line=buf.slice(0,i).trim(); buf=buf.slice(i+1); parseLine(side,line); }
+      if(buf.length>4000) buf='';
+    }
+  }catch(e){} finally{ try{reader.releaseLock();}catch(e){} f.on=false; pills(); }
+}
+function parseLine(side,line){
+  if(!line || line[0]==='#') return;
+  const p=line.split(','); if(p.length<18) return;
+  const f=feet[side];
+  for(let i=0;i<N;i++){ const x=+p[i+2]; if(!isFinite(x)) return; f.v[i]=x; }
+  f.frames++;
+}
+function pills(){
+  for(const s of ['L','R']){ const f=feet[s], el=$('pill'+s);
+    el.className='pill'+(demo?' demo':f.on?' live':''); el.textContent=f.name+(demo?' demo':f.on?' live':' off'); }
+}
+$('btnL').onclick=()=>connect('L'); $('btnR').onclick=()=>connect('R');
+$('btnDemo').onclick=()=>{ demo=true; demoT0=performance.now();
+  for(const s of ['L','R']){ if(!feet[s].map.some(Boolean)) feet[s].map=TYPICAL.map(p=>({x:p[0],y:p[1]})); feet[s].base.fill(40); }
+  pills(); showTab('live'); };
+$('btnTare').onclick=()=>{ for(const s of ['L','R']) feet[s].base=feet[s].v.slice(); };
+$('btnFind').onclick=()=>{ feet.L.moved.clear(); feet.R.moved.clear(); };
+
+/* ---------------- demo signal ---------------- */
+function demoFrame(t){
+  const stride=1.12;
+  for(const s of ['L','R']){
+    const f=feet[s], stanceFrac=s==='L'?0.63:0.59, amp=s==='L'?1.0:0.9;
+    let ph=((t/stride)+(s==='R'?0.5:0))%1;
+    for(let i=0;i<N;i++){
+      const m=TYPICAL[i]; let a=0;
+      if(ph<stanceFrac){ const q=ph/stanceFrac, c=0.14+(1-m[1])*0.72, w=0.17;
+        a=Math.exp(-((q-c)**2)/(2*w*w));
+        if(m[1]>0.4&&m[1]<0.7&&m[0]<0.45) a*=0.25;           // arch carries little
+        if(s==='R'&&m[0]>0.6) a*=1.25;                        // right foot a bit lateral
+      }
+      f.v[i]=40+a*amp*1700+(Math.random()-0.5)*18;
+    }
+    f.frames++;
+  }
+}
+
+/* ---------------- helpers ---------------- */
+const press=(f,i)=>Math.max(0,f.v[i]-f.base[i]);
+function total(f){ let s=0; for(let i=0;i<N;i++) s+=press(f,i); return s; }
+function regionOf(y){ return y<0.17?0: y<0.38?1: y<0.70?2: 3; }       // toes, forefoot, midfoot, heel
+const REG=['Toes','Forefoot','Midfoot','Heel'], REGC=['#7c5cd6','#d9822b','#16905a','#2563c9'];
+function heat(t){ t=Math.max(0,Math.min(1,t));
+  const stops=[[232,236,241],[80,150,235],[60,200,150],[245,205,60],[225,60,50]];
+  const x=t*(stops.length-1), i=Math.min(stops.length-2,Math.floor(x)), k=x-i, a=stops[i], b=stops[i+1];
+  return `rgb(${Math.round(a[0]+(b[0]-a[0])*k)},${Math.round(a[1]+(b[1]-a[1])*k)},${Math.round(a[2]+(b[2]-a[2])*k)})`; }
+
+/* Foot outline in local coords (x 0..1 medial->lateral, y 0..1 toe->heel). */
+const OUT=[[.50,.00],[.30,.01],[.13,.06],[.06,.16],[.07,.29],[.14,.42],[.22,.55],[.24,.68],[.22,.82],[.27,.94],[.40,1.0],
+           [.60,1.0],[.74,.95],[.80,.84],[.82,.70],[.88,.55],[.94,.40],[.95,.26],[.90,.14],[.76,.05]];
+function footPath(c,x0,y0,w,h,side){
+  const P=OUT.map(p=>[x0+(side==='L'?1-p[0]:p[0])*w, y0+p[1]*h]); const n=P.length;
+  c.beginPath();
+  for(let i=0;i<n;i++){ const a=P[i], b=P[(i+1)%n], m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    if(i===0){ const z=P[n-1]; c.moveTo((z[0]+a[0])/2,(z[1]+a[1])/2); }
+    c.quadraticCurveTo(a[0],a[1],m[0],m[1]); }
+  c.closePath();
+}
+function toScreen(p,x0,y0,w,h,side){ return [x0+(side==='L'?1-p.x:p.x)*w, y0+p.y*h]; }
+function drawFoot(c,x0,y0,w,h,side,vals,full,opts){
+  opts=opts||{}; const f=feet[side];
+  c.save(); footPath(c,x0,y0,w,h,side); c.fillStyle='#eef0f3'; c.fill(); c.clip();
+  const r=w*0.21;
+  for(let i=0;i<N;i++){ const m=f.map[i]; if(!m) continue; const [sx,sy]=toScreen(m,x0,y0,w,h,side);
+    const t=vals[i]/full; if(t<0.03) continue;
+    const g=c.createRadialGradient(sx,sy,0,sx,sy,r); const col=heat(t);
+    g.addColorStop(0,col); g.addColorStop(0.55,col.replace('rgb','rgba').replace(')',',0.55)')); g.addColorStop(1,col.replace('rgb','rgba').replace(')',',0)'));
+    c.fillStyle=g; c.fillRect(sx-r,sy-r,2*r,2*r); }
+  c.restore();
+  footPath(c,x0,y0,w,h,side); c.lineWidth=2; c.strokeStyle='#9aa3af'; c.stroke();
+  for(let i=0;i<N;i++){ const m=f.map[i]; if(!m) continue; const [sx,sy]=toScreen(m,x0,y0,w,h,side);
+    c.beginPath(); c.arc(sx,sy,opts.dot||3,0,7); c.fillStyle='rgba(27,30,36,.55)'; c.fill();
+    if(opts.labels){ c.fillStyle='#1b1e24'; c.font='600 11px system-ui'; c.textAlign='center'; c.fillText('C'+i,sx,sy-8); } }
+  c.fillStyle='#6b7380'; c.font='600 13px system-ui'; c.textAlign='center'; c.fillText(f.name,x0+w/2,y0+h+20);
+}
+function cop(side,vals){ const f=feet[side]; let sx=0,sy=0,s=0;
+  for(let i=0;i<N;i++){ const m=f.map[i]; if(!m) continue; sx+=m.x*vals[i]; sy+=m.y*vals[i]; s+=vals[i]; }
+  return s>0?{x:sx/s,y:sy/s,s}:null; }
+
+/* ---------------- bars (tab 1) ---------------- */
+for(const s of ['L','R']){ let h='',l=''; for(let i=0;i<N;i++){ h+='<div class="bar"><i></i></div>'; l+='<div>C'+i+'</div>'; } $('bars'+s).innerHTML=h; $('lab'+s).innerHTML=l; }
+function drawBars(){
+  for(const s of ['L','R']){ const f=feet[s], els=$('bars'+s).children;
+    for(let i=0;i<N;i++){ const p=press(f,i); els[i].firstChild.style.height=Math.min(100,f.v[i]/33)+'%'; els[i].classList.toggle('hot',p>150);
+      if(p>250) f.moved.add(i); }
+    $('hz'+s).textContent=(f.on||demo)?'· '+f.hz+' frames/s':'· not connected';
+    $('find'+s).textContent=f.moved.size; }
+}
+
+/* ---------------- mapping (tab 2) ---------------- */
+let mapSide='L';
+function setMapSide(s){ mapSide=s; $('mapL').classList.toggle('pri',s==='L'); $('mapR').classList.toggle('pri',s==='R'); $('mapTitle').textContent=feet[s].name+' foot — click where the sensor is'; }
+$('mapL').onclick=()=>setMapSide('L'); $('mapR').onclick=()=>setMapSide('R');
+$('mapClear').onclick=()=>{ feet[mapSide].map=new Array(N).fill(null); saveMap(); };
+$('mapTypical').onclick=()=>{ feet[mapSide].map=TYPICAL.map(p=>({x:p[0],y:p[1]})); saveMap(); };
+$('mapSave').onclick=()=>download('insole-mapping.json',JSON.stringify({L:feet.L.map,R:feet.R.map},null,1));
+$('mapLoad').onchange=e=>{ const fl=e.target.files[0]; if(!fl) return; fl.text().then(t=>{ try{ const m=JSON.parse(t); if(m.L) feet.L.map=m.L; if(m.R) feet.R.map=m.R; saveMap(); }catch(x){ alert('That file is not a mapping file.'); } }); };
+{ let h=''; for(let i=0;i<N;i++) h+='<div class="chip" id="chip'+i+'">C'+i+'</div>'; $('mapChips').innerHTML=h; }
+const MG={x0:70,y0:30,w:240,h:570};
+function activeChannel(f){ let b=-1,bv=180; for(let i=0;i<N;i++){ const p=press(f,i); if(p>bv){bv=p;b=i;} } return b; }
+$('mapCv').addEventListener('click',e=>{
+  const f=feet[mapSide], ch=activeChannel(f); if(ch<0){ $('mapNow').innerHTML='<span class="big">Press and hold a sensor first, then click.</span>'; return; }
+  const r=e.target.getBoundingClientRect(), k=e.target.width/r.width;
+  let x=((e.clientX-r.left)*k-MG.x0)/MG.w, y=((e.clientY-r.top)*k-MG.y0)/MG.h;
+  if(mapSide==='L') x=1-x;
+  f.map[ch]={x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y))}; saveMap();
+});
+function drawMap(){
+  const f=feet[mapSide], c=$('mapCv').getContext('2d'); c.clearRect(0,0,380,640);
+  const vals=[]; for(let i=0;i<N;i++) vals.push(press(f,i));
+  drawFoot(c,MG.x0,MG.y0,MG.w,MG.h,mapSide,vals,1500,{labels:true,dot:5});
+  c.fillStyle='#9aa3af'; c.font='12px system-ui'; c.textAlign='center';
+  c.fillText('toes',MG.x0+MG.w/2,18); c.fillText(mapSide==='L'?'little toe side':'big toe side',40,330); c.fillText(mapSide==='L'?'big toe side':'little toe side',342,330);
+  const ch=activeChannel(f); let done=0;
+  for(let i=0;i<N;i++){ const el=$('chip'+i); const d=!!f.map[i]; if(d) done++; el.className='chip'+(i===ch?' act':d?' done':''); }
+  $('mapNow').className='note'+(ch>=0?' ok':'');
+  $('mapNow').innerHTML=ch>=0?'<span class="big">Channel C'+ch+' is being pressed</span><br>'+(f.map[ch]?'Already placed. Click again to move it.':'Now click that spot on the foot picture.'):'<span class="big">Press a sensor…</span>';
+  $('mapCount').textContent=done+' of 16 placed on the '+f.name.toLowerCase()+' foot.';
+}
+
+/* ---------------- live (tab 3) ---------------- */
+const strip={L:[],R:[]};
+$('gain').oninput=e=>$('gainV').textContent=e.target.value+' mV = full colour';
+function drawLive(){
+  const c=$('liveCv').getContext('2d'); c.clearRect(0,0,560,520); const full=+$('gain').value;
+  const G={L:{x0:40,y0:20,w:200,h:460},R:{x0:320,y0:20,w:200,h:460}};
+  let tL=0,tR=0;
+  for(const s of ['L','R']){ const f=feet[s], g=G[s], vals=[]; for(let i=0;i<N;i++) vals.push(press(f,i));
+    drawFoot(c,g.x0,g.y0,g.w,g.h,s,vals,full);
+    const cp=cop(s,vals); if(cp&&cp.s>150){ const [sx,sy]=toScreen(cp,g.x0,g.y0,g.w,g.h,s); c.beginPath(); c.arc(sx,sy,7,0,7); c.fillStyle='#fff'; c.fill(); c.lineWidth=2.5; c.strokeStyle='#1b1e24'; c.stroke(); }
+    if(!f.map.some(Boolean)){ c.fillStyle='#6b7380'; c.font='13px system-ui'; c.textAlign='center'; c.fillText('Not mapped yet — see tab 2',g.x0+g.w/2,g.y0+g.h/2); }
+    const t=total(f); if(s==='L') tL=t; else tR=t;
+    // live step counter with hysteresis
+    const on=600, off=300; if(!f.stepOn&&t>on){ f.stepOn=true; f.steps++; } else if(f.stepOn&&t<off) f.stepOn=false;
+  }
+  $('kBal').textContent=(tL+tR>200)?Math.round(100*tL/(tL+tR))+' / '+Math.round(100*tR/(tL+tR)):'–';
+  $('kStepL').textContent=feet.L.steps; $('kStepR').textContent=feet.R.steps;
+  // strip
+  const sc=$('stripCv').getContext('2d'); sc.clearRect(0,0,560,220);
+  let mx=1000; for(const s of ['L','R']) for(const v of strip[s]) if(v>mx) mx=v;
+  sc.strokeStyle='#e3e6ea'; sc.lineWidth=1; for(let i=0;i<=4;i++){ const y=10+i*50; sc.beginPath(); sc.moveTo(0,y); sc.lineTo(560,y); sc.stroke(); }
+  for(const s of ['L','R']){ sc.beginPath(); const a=strip[s]; for(let i=0;i<a.length;i++){ const x=i/(RATE*10)*560, y=210-a[i]/mx*200; i?sc.lineTo(x,y):sc.moveTo(x,y); } sc.lineWidth=2.2; sc.strokeStyle=s==='L'?'#2563c9':'#d9822b'; sc.stroke(); }
+  // region bars
+  const rc=$('regCv').getContext('2d'); rc.clearRect(0,0,560,120);
+  ['L','R'].forEach((s,k)=>{ const f=feet[s], sh=[0,0,0,0]; let tot=0; for(let i=0;i<N;i++){ const m=f.map[i]; if(!m) continue; const p=press(f,i); sh[regionOf(m.y)]+=p; tot+=p; }
+    const y=14+k*52; rc.fillStyle='#6b7380'; rc.font='600 12px system-ui'; rc.textAlign='left'; rc.fillText(f.name,0,y+18);
+    let x=60; const W=490; if(tot<150){ rc.fillStyle='#eef0f3'; rc.fillRect(x,y,W,28); return; }
+    for(let r=3;r>=0;r--){ const w=sh[r]/tot*W; rc.fillStyle=REGC[r]; rc.fillRect(x,y,w,28); if(w>46){ rc.fillStyle='#fff'; rc.font='600 11px system-ui'; rc.fillText(REG[r]+' '+Math.round(sh[r]/tot*100)+'%',x+6,y+18); } x+=w; } });
+}
+
+/* ---------------- recording ---------------- */
+const rec={on:false,rows:[],t0:0,name:''};
+$('btnRec').onclick=()=>{
+  if(!rec.on){ rec.on=true; rec.rows=[]; rec.t0=performance.now(); an.done=false; feet.L.steps=0; feet.R.steps=0;
+    $('btnRec').textContent='■ Stop recording'; $('btnCsv').disabled=true; $('btnAnalyze').disabled=true; }
+  else{ rec.on=false; rec.name=$('recName').value.trim()||'insole-recording';
+    $('btnRec').textContent='● Start recording'; $('btnCsv').disabled=!rec.rows.length; $('btnAnalyze').disabled=!rec.rows.length;
+    $('recInfo').textContent='Recorded '+(rec.rows.length/RATE).toFixed(1)+' s. Save it, or analyze it now.'; }
+};
+function csvText(){
+  const head=['time_s']; for(const s of ['L','R']) for(let i=0;i<N;i++) head.push(s+i);
+  const out=['# insole recording, values in millivolts, '+RATE+' rows per second',
+    '# name='+rec.name, '# date='+new Date().toISOString(),
+    '# baseL='+feet.L.base.map(x=>Math.round(x)).join(' '), '# baseR='+feet.R.base.map(x=>Math.round(x)).join(' '),
+    '# map='+JSON.stringify({L:feet.L.map,R:feet.R.map}), head.join(',')];
+  for(const r of rec.rows) out.push(r[0].toFixed(3)+','+r[1].map(Math.round).join(',')+','+r[2].map(Math.round).join(','));
+  return out.join('\n');
+}
+function download(name,text){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
+$('btnCsv').onclick=()=>download(rec.name.replace(/[^\w\-]+/g,'_')+'.csv',csvText());
+$('btnAnalyze').onclick=()=>{ runAnalysisFromRec(); showTab('analysis'); };
+
+/* ---------------- analysis ---------------- */
+const an={done:false};
+function runAnalysisFromRec(){
+  analyze({rows:rec.rows, base:{L:feet.L.base.slice(),R:feet.R.base.slice()}, map:{L:feet.L.map,R:feet.R.map}, name:rec.name||'this recording'});
+}
+$('anLoad').onchange=e=>{ const fl=e.target.files[0]; if(!fl) return; fl.text().then(t=>{
+  const d={rows:[],base:{L:new Array(N).fill(0),R:new Array(N).fill(0)},map:{L:feet.L.map,R:feet.R.map},name:fl.name};
+  for(const ln of t.split(/\r?\n/)){ if(!ln) continue;
+    if(ln[0]==='#'){ const m=ln.match(/^# (\w+)=(.*)$/); if(m){ if(m[1]==='baseL') d.base.L=m[2].split(' ').map(Number); if(m[1]==='baseR') d.base.R=m[2].split(' ').map(Number); if(m[1]==='map'){ try{ d.map=JSON.parse(m[2]); }catch(x){} } if(m[1]==='name') d.name=m[2]; } continue; }
+    const p=ln.split(','); if(p.length<33||isNaN(+p[0])) continue;
+    d.rows.push([+p[0],p.slice(1,17).map(Number),p.slice(17,33).map(Number)]); }
+  if(!d.rows.length){ alert('No data rows found in that file.'); return; }
+  feet.L.map=d.map.L||feet.L.map; feet.R.map=d.map.R||feet.R.map; analyze(d); }); };
+
+function median(a){ if(!a.length) return NaN; const b=a.slice().sort((x,y)=>x-y), m=b.length>>1; return b.length%2?b[m]:(b[m-1]+b[m])/2; }
+function mean(a){ return a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN; }
+function pct(a,q){ const b=a.slice().sort((x,y)=>x-y); return b[Math.min(b.length-1,Math.floor(q*b.length))]; }
+
+function analyze(d){
+  const R={}; const dt=1/RATE; const T=d.rows.length;
+  for(const s of ['L','R']){
+    const k=s==='L'?1:2, map=d.map[s]||[], base=d.base[s];
+    const P=d.rows.map(r=>r[k].map((v,i)=>Math.max(0,v-(base[i]||0))));
+    let F=P.map(p=>p.reduce((a,b)=>a+b,0));
+    F=F.map((_,i)=>(F[Math.max(0,i-1)]+F[i]+F[Math.min(T-1,i+1)])/3);
+    const hi=pct(F,0.95), on=Math.max(250,hi*0.12), off=on*0.6;
+    // stance detection
+    const st=[]; let a=-1;
+    for(let i=0;i<T;i++){ if(a<0&&F[i]>on) a=i; else if(a>=0&&F[i]<off){ st.push([a,i]); a=-1; } }
+    const steps=st.filter(([x,y])=>{ const t=(y-x)*dt; return t>=0.2&&t<=2.5; });
+    const stanceT=steps.map(([x,y])=>(y-x)*dt);
+    const swingT=[]; for(let i=1;i<steps.length;i++){ const g=(steps[i][0]-steps[i-1][1])*dt; if(g>0.1&&g<1.5) swingT.push(g); }
+    const strideT=[]; for(let i=1;i<steps.length;i++){ const g=(steps[i][0]-steps[i-1][0])*dt; if(g>0.4&&g<3) strideT.push(g); }
+    // per-sensor peak + impulse
+    const peak=new Array(N).fill(0), imp=new Array(N).fill(0);
+    for(const p of P) for(let i=0;i<N;i++){ if(p[i]>peak[i]) peak[i]=p[i]; imp[i]+=p[i]*dt; }
+    const reg=[0,0,0,0]; let med=0,lat=0,tot=0;
+    for(let i=0;i<N;i++){ const m=map[i]; if(!m) continue; reg[regionOf(m.y)]+=imp[i]; tot+=imp[i]; if(m.y<0.38){ if(m.x<0.5) med+=imp[i]; else lat+=imp[i]; } }
+    // normalised step curve + cop line + first contact
+    const M=51, curve=new Array(M).fill(0), cx=new Array(M).fill(0), cy=new Array(M).fill(0), cn=new Array(M).fill(0); let heelFirst=0, counted=0;
+    for(const [x,y] of steps){
+      for(let j=0;j<M;j++){ const idx=Math.min(y-1,Math.round(x+(y-1-x)*j/(M-1))); curve[j]+=F[idx];
+        let sx=0,sy=0,ss=0; for(let i=0;i<N;i++){ const m=map[i]; if(!m) continue; sx+=m.x*P[idx][i]; sy+=m.y*P[idx][i]; ss+=P[idx][i]; }
+        if(ss>on){ cx[j]+=sx/ss; cy[j]+=sy/ss; cn[j]++; } }
+      const rr=[0,0,0,0]; for(let q=x;q<Math.min(y,x+4);q++) for(let i=0;i<N;i++){ const m=map[i]; if(m) rr[regionOf(m.y)]+=P[q][i]; }
+      if(rr[0]+rr[1]+rr[2]+rr[3]>0){ counted++; if(rr[3]>=Math.max(rr[0],rr[1],rr[2])) heelFirst++; }
+    }
+    const ns=steps.length||1;
+    R[s]={F,steps,stanceT,swingT,strideT,peak,reg,tot,med,lat,curve:curve.map(v=>v/ns),
+      line:cx.map((v,j)=>cn[j]?{x:v/cn[j],y:cy[j]/cn[j]}:null), heelFirst,counted,mapped:map.some(Boolean)};
+  }
+  // double support
+  const inSt=s=>{ const a=new Uint8Array(T); for(const [x,y] of R[s].steps) a.fill(1,x,y); return a; };
+  const aL=inSt('L'), aR=inSt('R'); let both=0, any=0; for(let i=0;i<T;i++){ if(aL[i]&&aR[i]) both++; if(aL[i]||aR[i]) any++; }
+  const all=[...R.L.steps,...R.R.steps].sort((a,b)=>a[0]-b[0]);
+  const walkT=all.length>1?(all[all.length-1][1]-all[0][0])/RATE:0;
+  const nSteps=all.length, cadence=walkT>2?nSteps/walkT*60:NaN;
+  const sL=median(R.L.stanceT), sR=median(R.R.stanceT), symm=(isFinite(sL)&&isFinite(sR))?200*Math.abs(sL-sR)/(sL+sR):NaN;
+  const loadL=R.L.F.reduce((a,b)=>a+b,0), loadR=R.R.F.reduce((a,b)=>a+b,0), balL=(loadL+loadR)>0?100*loadL/(loadL+loadR):NaN;
+  an.done=true; an.R=R;
+  $('anSrc').textContent='Showing: '+d.name+'  ·  '+(T/RATE).toFixed(1)+' seconds';
+  $('anOut').style.display='block';
+  const f1=x=>isFinite(x)?x.toFixed(1):'–', f2=x=>isFinite(x)?x.toFixed(2):'–', f0=x=>isFinite(x)?Math.round(x):'–';
+  $('anKpi').innerHTML=[[nSteps,'Steps found'],[f0(cadence),'Steps per minute'],[f1(symm)+'%','Left/right timing difference'],
+     [f0(balL)+' / '+f0(100-balL),'Load split, left / right'],[f0(any?100*both/any:NaN)+'%','Time on both feet'],[f1(walkT)+' s','Walking time']]
+     .map(k=>'<div class="kpi"><b>'+k[0]+'</b><span>'+k[1]+'</span></div>').join('');
+  const row=(lab,fn)=>'<tr><td>'+lab+'</td><td class="num">'+fn(R.L)+'</td><td class="num">'+fn(R.R)+'</td></tr>';
+  $('anTable').innerHTML='<tr><th></th><th style="text-align:right">Left</th><th style="text-align:right">Right</th></tr>'+
+    row('Steps',r=>r.steps.length)+
+    row('Foot on the ground (stance), s',r=>f2(median(r.stanceT)))+
+    row('Foot in the air (swing), s',r=>f2(median(r.swingT)))+
+    row('One full cycle (stride), s',r=>f2(median(r.strideT)))+
+    row('Stance as % of cycle',r=>f0(100*median(r.stanceT)/median(r.strideT)))+
+    row('Landed heel-first',r=>r.counted?f0(100*r.heelFirst/r.counted)+'%':'–')+
+    row('Forefoot load on big-toe side',r=>(r.med+r.lat)>0?f0(100*r.med/(r.med+r.lat))+'%':'–')+
+    row('Highest single-sensor reading, mV',r=>f0(Math.max(...r.peak)));
+  // words
+  const W=[];
+  if(nSteps<4) W.push('Only '+nSteps+' steps were found. Record at least 10 steps of steady walking for numbers you can trust.');
+  if(isFinite(cadence)) W.push('You walked at about <b>'+f0(cadence)+' steps per minute</b>. Relaxed adult walking is usually somewhere around 100 to 120.');
+  if(isFinite(symm)){ const longer=sL>sR?'left':'right'; W.push(symm<4?'Left and right feet spent almost the same time on the ground ('+f1(symm)+'% apart). That is even.':'Your <b>'+longer+'</b> foot stayed on the ground longer each step ('+f2(Math.max(sL,sR))+' s against '+f2(Math.min(sL,sR))+' s, '+f1(symm)+'% apart). If that shows up walk after walk, compare it with what your video analysis shows for that side.'); }
+  if(isFinite(balL)&&Math.abs(balL-50)>5) W.push('More total pressure went through the <b>'+(balL>50?'left':'right')+'</b> insole ('+f0(Math.max(balL,100-balL))+'%). Check both insoles sit the same way in the shoes before reading much into this: sensor units differ a little between insoles.');
+  for(const s of ['L','R']){ const r=R[s], nm=s==='L'?'Left':'Right'; if(!r.mapped||!r.tot) continue;
+    const sh=r.reg.map(v=>100*v/r.tot); W.push(nm+' foot load: heel '+f0(sh[3])+'%, midfoot '+f0(sh[2])+'%, forefoot '+f0(sh[1])+'%, toes '+f0(sh[0])+'%.');
+    if(r.counted>3&&r.heelFirst/r.counted<0.6) W.push(nm+' foot landed heel-first on only '+f0(100*r.heelFirst/r.counted)+'% of steps.');
+    if((r.med+r.lat)>0){ const m=100*r.med/(r.med+r.lat); if(m>65) W.push(nm+' forefoot load sat mostly on the big-toe side ('+f0(m)+'%).'); if(m<35) W.push(nm+' forefoot load sat mostly on the little-toe side ('+f0(100-m)+'%).'); } }
+  if(!R.L.mapped&&!R.R.mapped) W.push('The sensors are not mapped yet (tab 2), so only timing results are shown.');
+  $('anWords').innerHTML=W.map(w=>'<li>'+w+'</li>').join('');
+  drawAnalysis(R);
+}
+function drawAnalysis(R){
+  // regions
+  let c=$('anReg').getContext('2d'); c.clearRect(0,0,520,230);
+  for(let r=0;r<4;r++){ const y=14+ (3-r)*52; c.fillStyle='#1b1e24'; c.font='600 13px system-ui'; c.textAlign='left'; c.fillText(REG[r],0,y+24);
+    ['L','R'].forEach((s,k)=>{ const v=R[s].tot?R[s].reg[r]/R[s].tot:0; c.fillStyle=k?'#d9822b':'#2563c9'; c.fillRect(90,y+k*19,v*380,16); c.fillStyle='#6b7380'; c.font='12px system-ui'; c.fillText(Math.round(v*100)+'%',96+v*380,y+k*19+13); }); }
+  // feet with peaks + line
+  c=$('anFeet').getContext('2d'); c.clearRect(0,0,520,500);
+  const G={L:{x0:40,y0:20,w:190,h:440},R:{x0:290,y0:20,w:190,h:440}};
+  const full=Math.max(600,...R.L.peak,...R.R.peak);
+  for(const s of ['L','R']){ const g=G[s]; drawFoot(c,g.x0,g.y0,g.w,g.h,s,R[s].peak,full);
+    const pts=R[s].line.filter(Boolean); if(pts.length>5){ c.beginPath(); pts.forEach((p,i)=>{ const [x,y]=toScreen(p,g.x0,g.y0,g.w,g.h,s); i?c.lineTo(x,y):c.moveTo(x,y); }); c.lineWidth=3.5; c.strokeStyle='#1b1e24'; c.stroke();
+      const a=toScreen(pts[0],g.x0,g.y0,g.w,g.h,s), b=toScreen(pts[pts.length-1],g.x0,g.y0,g.w,g.h,s);
+      c.beginPath(); c.arc(a[0],a[1],6,0,7); c.fillStyle='#1b1e24'; c.fill();
+      c.beginPath(); c.moveTo(b[0],b[1]-8); c.lineTo(b[0]-7,b[1]+6); c.lineTo(b[0]+7,b[1]+6); c.closePath(); c.fill(); } }
+  // curve
+  c=$('anCurve').getContext('2d'); c.clearRect(0,0,520,260); const mx=Math.max(1,...R.L.curve,...R.R.curve);
+  c.strokeStyle='#e3e6ea'; for(let i=0;i<=4;i++){ const x=40+i*115; c.beginPath(); c.moveTo(x,10); c.lineTo(x,230); c.stroke(); c.fillStyle='#6b7380'; c.font='12px system-ui'; c.textAlign='center'; c.fillText(i*25+'%',x,248); }
+  for(const s of ['L','R']){ c.beginPath(); R[s].curve.forEach((v,j)=>{ const x=40+j/50*460, y=230-v/mx*210; j?c.lineTo(x,y):c.moveTo(x,y); }); c.lineWidth=3; c.strokeStyle=s==='L'?'#2563c9':'#d9822b'; c.stroke(); }
+  // trace
+  c=$('anTrace').getContext('2d'); c.clearRect(0,0,520,150); const T=R.L.F.length, m2=Math.max(1,...R.L.F,...R.R.F);
+  for(const s of ['L','R']){ c.beginPath(); const F=R[s].F, stp=Math.max(1,Math.floor(T/1040)); for(let i=0;i<T;i+=stp){ const x=i/T*520, y=140-F[i]/m2*130; i?c.lineTo(x,y):c.moveTo(x,y); } c.lineWidth=1.4; c.strokeStyle=s==='L'?'#2563c9':'#d9822b'; c.stroke(); }
+}
+
+/* ---------------- main clock: 50 ticks a second ---------------- */
+let lastHz=performance.now();
+setInterval(()=>{
+  const now=performance.now();
+  if(demo) demoFrame((now-demoT0)/1000);
+  for(const s of ['L','R']){ strip[s].push(total(feet[s])); if(strip[s].length>RATE*10) strip[s].shift(); }
+  if(rec.on){ rec.rows.push([(now-rec.t0)/1000,feet.L.v.slice(),feet.R.v.slice()]);
+    if(rec.rows.length%10===0) $('recInfo').textContent='Recording… '+(rec.rows.length/RATE).toFixed(1)+' s'; }
+  if(now-lastHz>=1000){ for(const s of ['L','R']){ feet[s].hz=feet[s].frames; feet[s].frames=0; } lastHz=now; }
+},1000/RATE);
+function paint(){ if(tab==='connect') drawBars(); else if(tab==='map') drawMap(); else if(tab==='live') drawLive(); requestAnimationFrame(paint); }
+pills(); setMapSide('L'); requestAnimationFrame(paint);
+
+/* test hook: Insole_Dashboard.html#selftest runs the demo through a 20 s recording and opens Analysis */
+if(location.hash==='#selftest'){ demo=true; for(const s of ['L','R']){ feet[s].map=TYPICAL.map(p=>({x:p[0],y:p[1]})); feet[s].base.fill(40); }
+  for(let i=0;i<RATE*20;i++){ demoFrame(i/RATE); rec.rows.push([i/RATE,feet.L.v.slice(),feet.R.v.slice()]); } rec.name='self-test'; runAnalysisFromRec(); showTab('analysis'); }
+if(location.hash==='#live'){ $('btnDemo').click(); }
+if(location.hash==='#map'){ demo=true; demoT0=performance.now(); feet.L.map=TYPICAL.slice(0,9).map(p=>({x:p[0],y:p[1]})).concat(new Array(7).fill(null)); feet.L.base.fill(40); showTab('map'); }
+</script>
+</body>
+</html>
